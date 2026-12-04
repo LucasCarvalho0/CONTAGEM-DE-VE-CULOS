@@ -1,0 +1,40 @@
+'use client';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { History, ScanLine, SearchCheck } from 'lucide-react';
+
+const items = [
+  { href: '/', label: 'Contagem', icon: ScanLine },
+  { href: '/conferencia', label: 'Conferência', icon: SearchCheck },
+  { href: '/historico', label: 'Histórico', icon: History },
+];
+
+export default function Nav() {
+  const path = usePathname();
+  const active = (h: string) => (h === '/' ? path === '/' : path.startsWith(h));
+  return (
+    <>
+      <header className="bg-navy text-white">
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
+          <span className="text-lg font-bold">Contagem de Veículos</span>
+          <nav className="hidden gap-1 md:flex">
+            {items.map(({ href, label, icon: I }) => (
+              <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+                className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${active(href) ? 'bg-brand' : 'hover:bg-white/10 active:bg-white/20'}`}>
+                <I size={18} /> {label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white md:hidden">
+        {items.map(({ href, label, icon: I }) => (
+          <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
+            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-bold transition-colors ${active(href) ? 'bg-soft text-brand' : 'text-muted active:bg-blue-100'}`}>
+            <I size={24} /> {label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+}

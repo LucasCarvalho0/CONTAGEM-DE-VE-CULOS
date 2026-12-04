@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum CountStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum BatchStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ScanSource {
+  INDUSTRIAL_SCANNER
+  CAMERA
+}
+
+model CountSession {
+  id         String      @id @default(cuid())
+  status     CountStatus @default(IN_PROGRESS)
+  startedAt  DateTime    @default(now())
+  finishedAt DateTime?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  batches BlockBatch[]
+  records VehicleRecord[]
+  audits  AuditLog[]
+
+  @@index([status])
+  @@index([startedAt])
+}
+
+model BlockBatch {
+  id             String      @id @default(cuid())
+  countSessionId String
+  blockName      String
+  status         BatchStatus @default(IN_PROGRESS)
+  startedAt      DateTime    @default(now())
+  finishedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  countSession CountSession    @relation(fields: [countSessionId], references: [id], onDelete: Restrict)
+  records      VehicleRecord[]
+
+  @@index([countSessionId])
+  @@index([blockName])
+  @@index([status])
+}
+
+model VehicleRecord {
+  id              String     @id @default(cuid())
+  countSessionId  String
+  blockBatchId    String
+  vin             String
+  blockName       String
+  sequenceNumber  Int
+  scanSource      ScanSource
+  clientRequestId String?    @unique
+  scannedAt       DateTime   @default(now())
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+
+  countSession CountSession @relation(fields: [countSessionId], references: [id], onDelete: Restrict)
+  blockBatch   BlockBatch   @relation(fields: [blockBatchId], references: [id], onDelete: Restrict)
+
+  @@unique([countSessionId, vin])
+  @@index([vin])
+  @@index([scannedAt])
+  @@index([blockName])
+  @@index([countSessionId, sequenceNumber])
+  @@index([blockBatchId])
+}
+
+model AuditLog {
+  id              String   @id @default(cuid())
+  countSessionId  String
+  vehicleRecordId String?
+  action          String
+  previousData    Json?
+  newData         Json?
+  createdAt       DateTime @default(now())
+
+  countSession CountSession @relation(fields: [countSessionId], references: [id], onDelete: Restrict)
+
+  @@index([countSessionId])
+  @@index([action])
+  @@index([createdAt])
+}

@@ -1,0 +1,79 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
+import { Flashlight, X } from 'lucide-react';
+
+interface Props {
+  onResult: (text: string) => void;
+  onClose: () => void;
+  continuous?: boolean;
+  statusSlot?: React.ReactNode;
+}
+
+export default function CameraScanner({ onResult, onClose, continuous = false, statusSlot }: Props) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const controls = useRef<IScannerControls | null>(null);
+  const last = useRef({ text: '', t: 0 });
+  const cb = useRef({ onResult, onClose });
+  cb.current = { onResult, onClose };
+  const [error, setError] = useState('');
+  const [torchOk, setTorchOk] = useState(false);
+  const [torchOn, setTorchOn] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    const video = videoRef.current!;
+    const reader = new BrowserQRCodeReader(undefined, { delayBetweenScanAttempts: 150 });
+    reader
+      .decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, video, (result) => {
+        if (!result) return;
+        const text = result.getText();
+        const now = Date.now();
+        const same = text === last.current.text && now - last.current.t < 4000;
+        last.current = { text, t: now }; // enquanto o mesmo QR estiver enquadrado, não reprocessa
+        if (same) return;
+        cb.current.onResult(text);
+        if (!continuous) cb.current.onClose();
+      })
+      .then((c) => {
+        if (cancelled) return c.stop();
+        controls.current = c;
+        const track = (video.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        setTorchOk(!!(track?.getCapabilities?.() as { torch?: boolean } | undefined)?.torch);
+      })
+      .catch(() => setError('Não foi possível acessar a câmera. Libere a permissão no navegador e tente de novo.'));
+    return () => {
+      cancelled = true;
+      controls.current?.stop();
+      (video.srcObject as MediaStream | null)?.getTracks().forEach((t) => t.stop());
+    };
+  }, [continuous]);
+
+  async function toggleTorch() {
+    const track = (videoRef.current?.srcObject as MediaStream | null)?.getVideoTracks()[0];
+    try {
+      await track?.applyConstraints({ advanced: [{ torch: !torchOn } as MediaTrackConstraintSet] });
+      setTorchOn(!torchOn);
+    } catch { /* lanterna não suportada */ }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-black">
+      <div className="relative flex-1">
+        <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <div className="h-64 w-64 rounded-2xl border-4 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+        </div>
+        {error && <p className="absolute inset-x-4 top-1/3 rounded-xl bg-err p-4 text-center font-semibold text-white">{error}</p>}
+        <div className="absolute right-3 top-3 flex gap-2">
+          {torchOk && (
+            <button aria-pressed={torchOn} onClick={toggleTorch}
+              className={`rounded-full p-3 text-white ${torchOn ? 'bg-accent' : 'bg-white/25'}`} aria-label="Lanterna"><Flashlight /></button>
+          )}
+          <button onClick={onClose} className="rounded-full bg-white/25 p-3 text-white active:bg-white/40" aria-label="Fechar câmera"><X /></button>
+        </div>
+      </div>
+      <div className="min-h-[88px] bg-navy p-3 text-white">{statusSlot ?? <p className="text-center text-sm">Aponte para o QR Code do veículo.</p>}</div>
+    </div>
+  );
+}
