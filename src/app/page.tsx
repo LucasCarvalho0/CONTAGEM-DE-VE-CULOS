@@ -31,7 +31,7 @@ export default function CountPage() {
   const [fail, setFail] = useState('');
   const [lastVin, setLastVin] = useState('');
   const [pending, setPending] = useState<PendingScan[]>([]);
-  const [conn, setConn] = useState<'online' | 'offline' | 'syncing' | 'error'>('online');
+  const [conn, setConn] = useState<'checking' | 'online' | 'offline'>('checking');
   const [scope, setScope] = useState<'batch' | 'all'>('batch');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Rec[]>([]);
@@ -44,13 +44,14 @@ export default function CountPage() {
   const [focusSignal, setFocusSignal] = useState(0);
   const [busy, setBusy] = useState(false);
   const syncing = useRef(false);
+  const connectionCheckId = useRef(0);
   const okTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const refresh = useCallback(async () => {
     try {
       const r = await api<ActiveState>('/api/counts/active');
-      if (r.ok) { setState(r.data); setConn((c) => (c === 'offline' ? 'online' : c)); }
-    } catch { setConn('offline'); }
+      if (r.ok) setState(r.data);
+    } catch { /* disponibilidade do banco não define a conexão com a internet */ }
   }, []);
 
   const refreshQueue = useCallback(async () => { try { setPending(await queue.all()); } catch { /* IndexedDB indisponível */ } }, []);
@@ -63,13 +64,12 @@ export default function CountPage() {
     syncing.current = true;
     try {
       const list = (await queue.all()).filter((p) => p.status === 'pending');
-      if (list.length) setConn('syncing');
       for (const p of list) {
         try {
           const r = await send(p);
           if (r.ok) await queue.remove(p.clientRequestId);
           else await queue.put({ ...p, status: 'rejected', reason: r.data?.message ?? 'Rejeitado pelo servidor.' });
-        } catch { setConn('offline'); break; }
+        } catch { break; }
       }
     } finally {
       syncing.current = false;
@@ -79,12 +79,36 @@ export default function CountPage() {
   }, [refresh, refreshQueue]);
 
   useEffect(() => {
+    const checkConnection = async () => {
+      const id = ++connectionCheckId.current;
+      if (!navigator.onLine) { setConn('offline'); return; }
+
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 5000);
+      try {
+        const response = await fetch('/api/health', { cache: 'no-store', signal: controller.signal });
+        if (id === connectionCheckId.current) setConn(response.ok ? 'online' : 'offline');
+      } catch {
+        if (id === connectionCheckId.current) setConn('offline');
+      } finally {
+        window.clearTimeout(timeout);
+      }
+    };
+
     refresh(); refreshQueue();
-    const on = () => { setConn('online'); sync(); };
-    const off = () => setConn('offline');
+    checkConnection();
+    const on = () => { checkConnection(); sync(); };
+    const off = () => { connectionCheckId.current++; setConn('offline'); };
     window.addEventListener('online', on); window.addEventListener('offline', off);
-    const t = setInterval(() => { refreshQueue(); sync(); }, 8000);
-    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); clearInterval(t); };
+    const queueTimer = setInterval(() => { refreshQueue(); sync(); }, 8000);
+    const connectionTimer = setInterval(checkConnection, 15000);
+    return () => {
+      connectionCheckId.current++;
+      window.removeEventListener('online', on);
+      window.removeEventListener('offline', off);
+      clearInterval(queueTimer);
+      clearInterval(connectionTimer);
+    };
   }, [refresh, refreshQueue, sync]);
 
   // lista paginada
@@ -130,7 +154,7 @@ export default function CountPage() {
     } catch (e) {
       if (e instanceof NetworkError) {
         await queue.put({ clientRequestId, rawContent: raw, vin: ex.vin, scanSource, createdAt: Date.now(), status: 'pending' }).catch(() => {});
-        setConn('offline'); setOk(null); setLastVin(ex.vin); refreshQueue();
+        setOk(null); setLastVin(ex.vin); refreshQueue();
       } else setFail('Erro inesperado.');
     }
     setFocusSignal((n) => n + 1);
@@ -169,7 +193,7 @@ export default function CountPage() {
   const showBlockForm = !completed && !showResume && !state?.batch;
   const showScan = !completed && !showResume && !!state?.batch;
 
-  const connLabel = { online: 'Conectado', offline: 'Sem conexão', syncing: 'Sincronizando', error: 'Erro de registro' }[conn];
+  const connLabel = { checking: 'Verificando conexão', online: 'Conectado', offline: 'Sem conexão com a internet' }[conn];
   const status = (
     <div className="text-sm">
       {ok && <p className="font-bold text-green-300">Registrado Nº {ok.sequenceNumber} · {ok.blockName} · {ok.vin}</p>}
@@ -184,7 +208,7 @@ export default function CountPage() {
       <section className="card space-y-1">
         <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs min-[360px]:text-sm text-muted">
           <Clock />
-          <span className={`flex items-center gap-1 font-semibold ${conn === 'online' ? 'text-ok' : conn === 'syncing' ? 'text-brand' : 'text-err'}`}>
+          <span className={`flex items-center gap-1 font-semibold ${conn === 'online' ? 'text-ok' : conn === 'offline' ? 'text-err' : 'text-muted'}`}>
             {conn === 'offline' ? <WifiOff size={16} /> : <Wifi size={16} />} {connLabel}
           </span>
         </div>
