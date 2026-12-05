@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Download, Flag, History, Play, Search, Trash2, Wifi, WifiOff, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Flag, History, Play, Search, Trash2, Wifi, WifiOff, X, XCircle } from 'lucide-react';
 import ScanField from '@/components/scanner/ScanField';
 import Modal from '@/components/ui/Modal';
 import { api, NetworkError } from '@/lib/client';
@@ -46,7 +46,6 @@ export default function CountPage() {
   const [scanWorking, setScanWorking] = useState(false);
   const syncing = useRef(false);
   const connectionCheckId = useRef(0);
-  const okTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const refresh = useCallback(async () => {
     try {
@@ -148,7 +147,6 @@ export default function CountPage() {
       const r = await send({ rawContent: raw, scanSource, clientRequestId });
       if (r.ok) {
         setOk(r.data.record); setLastVin(r.data.record.vin); beep('ok'); buzz();
-        clearTimeout(okTimer.current); okTimer.current = setTimeout(() => setOk(null), 4500);
         refresh();
       } else if (r.status === 409 && r.data?.code === 'DUPLICATE' && r.data.existing) {
         setOk(null); setDup(r.data.existing); beep('err'); buzz([200, 100, 200]);
@@ -198,22 +196,14 @@ export default function CountPage() {
 
   const connLabel = { checking: 'Verificando conexão', online: 'Conectado', offline: 'Sem conexão com a internet' }[conn];
   const status = (
-    <div aria-live="polite" className="space-y-2">
-      {scanWorking && <p className="rounded-xl bg-blue-700 p-3 text-center text-sm font-bold">Gravando chassi...</p>}
-      {ok && (
-        <div role="status" className="rounded-xl bg-green-700 p-3 text-center">
-          <p className="text-xs font-extrabold tracking-wide">CHASSI REGISTRADO</p>
-          <p className="break-all font-mono text-xl font-black leading-tight">{ok.vin}</p>
-          <p className="text-sm font-semibold">{ok.blockName} · Registro Nº {ok.sequenceNumber}</p>
-          <p className="text-xs">Total da contagem: {Math.max(state?.stats.total ?? 0, ok.sequenceNumber)}</p>
-        </div>
-      )}
-      {dup && <p className="break-words rounded-xl bg-orange-600 p-3 text-center text-sm font-bold">Já registrado: {dup.vin} · Nº {dup.sequenceNumber} · {dup.blockName}</p>}
-      {fail && <p role="alert" className="break-words rounded-xl bg-red-700 p-3 text-center text-sm font-bold">{fail}</p>}
-      {!scanWorking && !ok && !dup && !fail && (
-        <div className="text-center">
-          <p className="text-base font-bold">Total coletado: {state?.stats.total ?? 0}</p>
-          <p className="text-xs text-blue-100">Aponte para o próximo QR code da VIN label</p>
+    <div aria-live="polite" className="space-y-2 text-center">
+      {scanWorking && <p className="rounded-xl bg-blue-700 p-2 text-sm font-bold">Gravando o chassi...</p>}
+      {dup && <p className="break-words rounded-xl bg-orange-600 p-2 text-sm font-bold">Já registrado: {dup.vin} · Nº {dup.sequenceNumber}</p>}
+      {fail && <p role="alert" className="break-words rounded-xl bg-red-700 p-2 text-sm font-bold">{fail}</p>}
+      {!scanWorking && !dup && !fail && (
+        <div>
+          <p className="text-base font-bold">Total coletado: {Math.max(state?.stats.total ?? 0, ok?.sequenceNumber ?? 0)}</p>
+          <p className="text-xs text-blue-100">Pronto para o próximo QR code</p>
         </div>
       )}
     </div>
@@ -282,7 +272,7 @@ export default function CountPage() {
           <section className="card space-y-3">
             <h2 className="text-lg font-extrabold text-navy">Leitura do chassi</h2>
             <p className="text-sm text-muted">Bloco ativo: <b className="text-navy">{state.batch.blockName}</b> · iniciado às {fmtHM(state.batch.startedAt)}</p>
-            <ScanField onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal} />
+            <ScanField disabled={!!ok || scanWorking} onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal} />
             <p className="text-sm text-muted">Último VIN: <b className="text-slate-800">{lastVin || '—'}</b></p>
             {fail && (
               <div role="alert" className="flex gap-2 rounded-xl bg-red-50 p-3 font-semibold text-err"><XCircle /> {fail}</div>
@@ -390,6 +380,27 @@ export default function CountPage() {
             <button className="btn-accent" disabled={busy || hasPending} onClick={endCount}>{busy ? 'Encerrando…' : 'Encerrar'}</button>
           </div>
         </Modal>
+      )}
+
+      {ok && (
+        <div role="dialog" aria-modal="true" aria-labelledby="scan-success-title"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-3 py-4">
+          <section className="scan-success-card relative w-full max-w-sm overflow-y-auto rounded-3xl border-4 border-emerald-200 bg-emerald-600 p-5 pt-12 text-center text-white shadow-2xl">
+            <button type="button" aria-label="Fechar confirmação e continuar a leitura"
+              onClick={() => { setOk(null); setFocusSignal((n) => n + 1); }}
+              className="absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/20 text-white active:bg-white/35">
+              <X size={24} />
+            </button>
+            <CheckCircle2 className="mx-auto mb-2" size={44} strokeWidth={2.5} />
+            <h2 id="scan-success-title" className="text-lg font-black tracking-wide min-[400px]:text-xl">CHASSI INCLUÍDO</h2>
+            <p className="my-3 break-all font-mono text-xl font-extrabold leading-tight min-[400px]:text-2xl">{ok.vin}</p>
+            <div className="space-y-1 rounded-2xl bg-emerald-700/60 p-3">
+              <p className="font-bold">{ok.blockName} · Registro Nº {ok.sequenceNumber}</p>
+              <p className="text-sm font-semibold">Total coletado: {Math.max(state?.stats.total ?? 0, ok.sequenceNumber)}</p>
+            </div>
+            <p className="mt-3 text-sm font-semibold text-emerald-50">Toque no X para continuar a leitura</p>
+          </section>
+        </div>
       )}
     </>
   );

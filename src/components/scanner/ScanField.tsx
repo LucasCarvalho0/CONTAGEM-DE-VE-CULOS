@@ -66,7 +66,7 @@ export default function ScanField({
         </button>
       </div>
       {cam && (
-        <CameraScanner continuous={continuousCamera} statusSlot={statusSlot} onClose={() => setCam(false)}
+        <CameraScanner continuous={continuousCamera} paused={disabled} statusSlot={statusSlot} onClose={() => setCam(false)}
           onResult={(t) => onScan(t, 'CAMERA')} />
       )}
     </div>

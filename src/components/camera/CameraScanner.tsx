@@ -7,20 +7,28 @@ interface Props {
   onResult: (text: string) => void | Promise<void>;
   onClose: () => void;
   continuous?: boolean;
+  paused?: boolean;
   statusSlot?: React.ReactNode;
 }
 
-export default function CameraScanner({ onResult, onClose, continuous = false, statusSlot }: Props) {
+export default function CameraScanner({ onResult, onClose, continuous = false, paused = false, statusSlot }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const controls = useRef<IScannerControls | null>(null);
   const processing = useRef(false);
-  const queuedScans = useRef<string[]>([]);
   const last = useRef({ text: '', t: 0 });
+  const pausedRef = useRef(paused);
+  const wasPaused = useRef(paused);
+  pausedRef.current = paused;
   const cb = useRef({ onResult, onClose });
   cb.current = { onResult, onClose };
   const [error, setError] = useState('');
   const [torchOk, setTorchOk] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
+
+  useEffect(() => {
+    if (wasPaused.current && !paused && last.current.text) last.current.t = Date.now();
+    wasPaused.current = paused;
+  }, [paused]);
 
   useEffect(() => {
     let cancelled = false;
@@ -30,24 +38,16 @@ export default function CameraScanner({ onResult, onClose, continuous = false, s
       processing.current = true;
       const pending = cb.current.onResult(text);
       if (!continuous) cb.current.onClose();
-      void Promise.resolve(pending).catch(() => {}).finally(() => {
-        const next = queuedScans.current.shift();
-        if (continuous && next) processScan(next);
-        else processing.current = false;
-      });
+      void Promise.resolve(pending).catch(() => {}).finally(() => { processing.current = false; });
     };
     reader
       .decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, video, (result) => {
-        if (!result) return;
+        if (!result || pausedRef.current || processing.current) return;
         const text = result.getText();
         const now = Date.now();
         const same = text === last.current.text && now - last.current.t < 4000;
         last.current = { text, t: now }; // enquanto o mesmo QR estiver enquadrado, não reprocessa
         if (same) return;
-        if (processing.current) {
-          if (continuous && queuedScans.current.length < 12 && !queuedScans.current.includes(text)) queuedScans.current.push(text);
-          return;
-        }
         processScan(text);
       })
       .then((c) => {
