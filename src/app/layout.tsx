@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <PwaInstallPrompt />
         <Nav />
-        <main className="mx-auto w-full max-w-3xl space-y-4 px-2 min-[360px]:px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 sm:pt-4 md:pb-8">{children}</main>
+        <main className="mx-auto w-full max-w-3xl space-y-3 px-1 min-[360px]:space-y-4 min-[360px]:px-3 pb-[calc(4.5rem+env(safe-area-inset-bottom))] pt-2 min-[360px]:pt-3 sm:pt-4 md:pb-8">{children}</main>
       </body>
     </html>
   );

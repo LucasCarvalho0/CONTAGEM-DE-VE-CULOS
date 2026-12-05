@@ -15,8 +15,8 @@ export default function Nav() {
   return (
     <>
       <header className="bg-navy text-white">
-        <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <span className="text-lg font-bold">Contagem de Veículos</span>
+        <div className="mx-auto flex max-w-3xl items-center justify-between px-3 py-2 min-[360px]:px-4 min-[360px]:py-3">
+          <span className="text-base font-bold min-[360px]:text-lg">Contagem de Veículos</span>
           <nav className="hidden gap-1 md:flex">
             {items.map(({ href, label, icon: I }) => (
               <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
@@ -30,8 +30,8 @@ export default function Nav() {
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map(({ href, label, icon: I }) => (
           <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
-            className={`flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-bold transition-colors ${active(href) ? 'bg-soft text-brand' : 'text-muted active:bg-blue-100'}`}>
-            <I size={24} /> {label}
+            className={`flex min-h-[56px] flex-col items-center justify-center gap-1 text-[11px] font-bold transition-colors min-[360px]:min-h-[64px] min-[360px]:text-xs ${active(href) ? 'bg-soft text-brand' : 'text-muted active:bg-blue-100'}`}>
+            <I size={20} className="min-[360px]:h-6 min-[360px]:w-6" /> {label}
           </Link>
         ))}
       </nav>

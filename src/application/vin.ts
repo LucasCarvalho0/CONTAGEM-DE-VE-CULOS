@@ -28,6 +28,15 @@ export interface VinStrategy {
   readonly authoritative?: boolean;
 }
 
+/** VIN labels used by the handheld scanner prefix the chassis with #. */
+export class HashPrefixedVinStrategy implements VinStrategy {
+  readonly name = 'hash-prefixed';
+  readonly authoritative = true;
+  find(content: string): string[] {
+    return [...content.matchAll(/#([A-Za-z0-9]{17})(?![A-Za-z0-9])/g)].map((m) => m[1].toUpperCase());
+  }
+}
+
 /** Campos explicitamente rotulados: VIN: XXXXXXXXXXXXXXXXX / CHASSI=... / "vin":"..." */
 export class LabeledFieldStrategy implements VinStrategy {
   readonly name = 'labeled';
@@ -74,6 +83,7 @@ export class VinExtractionService {
     options: { suffixFallback?: boolean; strategies?: VinStrategy[] } = {},
   ) {
     this.strategies = options.strategies ?? [
+      new HashPrefixedVinStrategy(),
       new LabeledFieldStrategy(),
       new DelimitedTokenStrategy(validator),
       ...(options.suffixFallback ? [new SuffixStrategy(validator)] : []),

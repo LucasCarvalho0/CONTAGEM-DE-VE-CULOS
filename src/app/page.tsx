@@ -43,6 +43,7 @@ export default function CountPage() {
   const [completed, setCompleted] = useState<CountDetail | null>(null);
   const [focusSignal, setFocusSignal] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [scanWorking, setScanWorking] = useState(false);
   const syncing = useRef(false);
   const connectionCheckId = useRef(0);
   const okTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -136,12 +137,13 @@ export default function CountPage() {
   }
 
   const handleScan = useCallback(async (raw: string, scanSource: ScanSource) => {
-    setFail(''); setDup(null);
+    setFail(''); setDup(null); setOk(null);
     const ex = extractVin(raw);
     if (!ex.ok) { setOk(null); setFail(ex.message); beep('err'); buzz([200, 100, 200]); return; }
     const inQueue = (await queue.all().catch(() => [])).find((p) => p.vin === ex.vin && p.status === 'pending');
     if (inQueue) { setFail('Este chassi já está pendente de sincronização.'); beep('err'); return; }
     const clientRequestId = crypto.randomUUID();
+    setScanWorking(true);
     try {
       const r = await send({ rawContent: raw, scanSource, clientRequestId });
       if (r.ok) {
@@ -154,9 +156,10 @@ export default function CountPage() {
     } catch (e) {
       if (e instanceof NetworkError) {
         await queue.put({ clientRequestId, rawContent: raw, vin: ex.vin, scanSource, createdAt: Date.now(), status: 'pending' }).catch(() => {});
-        setOk(null); setLastVin(ex.vin); refreshQueue();
+        setOk(null); setLastVin(ex.vin); setFail('Leitura salva; aguardando conexao para registrar.'); refreshQueue();
       } else setFail('Erro inesperado.');
     }
+    setScanWorking(false);
     setFocusSignal((n) => n + 1);
   }, [refresh, refreshQueue]);
 
@@ -195,11 +198,24 @@ export default function CountPage() {
 
   const connLabel = { checking: 'Verificando conexão', online: 'Conectado', offline: 'Sem conexão com a internet' }[conn];
   const status = (
-    <div className="text-sm">
-      {ok && <p className="font-bold text-green-300">Registrado Nº {ok.sequenceNumber} · {ok.blockName} · {ok.vin}</p>}
-      {dup && <p className="font-bold text-orange-300">Já registrado: Nº {dup.sequenceNumber} · {dup.blockName}</p>}
-      {fail && <p className="font-bold text-red-300">{fail}</p>}
-      {!ok && !dup && !fail && <p>Aguardando leitura… Total: {state?.stats.total ?? 0}</p>}
+    <div aria-live="polite" className="space-y-2">
+      {scanWorking && <p className="rounded-xl bg-blue-700 p-3 text-center text-sm font-bold">Gravando chassi...</p>}
+      {ok && (
+        <div role="status" className="rounded-xl bg-green-700 p-3 text-center">
+          <p className="text-xs font-extrabold tracking-wide">CHASSI REGISTRADO</p>
+          <p className="break-all font-mono text-xl font-black leading-tight">{ok.vin}</p>
+          <p className="text-sm font-semibold">{ok.blockName} · Registro Nº {ok.sequenceNumber}</p>
+          <p className="text-xs">Total da contagem: {Math.max(state?.stats.total ?? 0, ok.sequenceNumber)}</p>
+        </div>
+      )}
+      {dup && <p className="break-words rounded-xl bg-orange-600 p-3 text-center text-sm font-bold">Já registrado: {dup.vin} · Nº {dup.sequenceNumber} · {dup.blockName}</p>}
+      {fail && <p role="alert" className="break-words rounded-xl bg-red-700 p-3 text-center text-sm font-bold">{fail}</p>}
+      {!scanWorking && !ok && !dup && !fail && (
+        <div className="text-center">
+          <p className="text-base font-bold">Total coletado: {state?.stats.total ?? 0}</p>
+          <p className="text-xs text-blue-100">Aponte para o próximo QR code da VIN label</p>
+        </div>
+      )}
     </div>
   );
 
@@ -285,6 +301,10 @@ export default function CountPage() {
           </section>
 
           <section className="space-y-3">
+            <div className="card flex flex-wrap items-center justify-between gap-2 py-2.5">
+              <h2 className="text-base font-extrabold text-navy min-[400px]:text-lg">Chassis coletados</h2>
+              <span className="rounded-full bg-soft px-3 py-1 text-sm font-extrabold text-brand">{total} {scope === 'batch' ? 'no bloco' : 'na contagem'}</span>
+            </div>
             <div className="flex gap-2">
               <button aria-pressed={scope === 'batch'} className="btn-ghost flex-1 px-2 text-sm min-[400px]:text-base" onClick={() => setScope('batch')}>Bloco atual</button>
               <button aria-pressed={scope === 'all'} className="btn-ghost flex-1 px-2 text-sm min-[400px]:text-base" onClick={() => setScope('all')}>Toda a contagem</button>

@@ -5,13 +5,27 @@
 body { @apply bg-bg text-slate-800 antialiased; }
 
 @layer components {
-  .card { @apply rounded-2xl border border-slate-200 bg-white p-4 shadow-sm; }
-  .btn { @apply inline-flex min-h-[52px] min-w-0 items-center justify-center gap-2 rounded-xl px-3 text-base font-bold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100; touch-action: manipulation; }
+  .card { @apply rounded-xl border border-slate-200 bg-white p-3 shadow-sm; }
+  .btn { @apply inline-flex min-h-[46px] min-w-0 items-center justify-center gap-2 rounded-xl px-2 text-sm font-bold transition-all duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100; touch-action: manipulation; }
   .btn-primary { @apply btn bg-brand text-white hover:bg-blue-700 active:bg-blue-900 aria-pressed:bg-blue-900; }
   .btn-accent { @apply btn bg-accent text-white hover:bg-orange-600 active:bg-accentDark aria-pressed:bg-accentDark; }
   .btn-ghost { @apply btn border border-blue-200 bg-blue-100 text-navy hover:border-brand hover:bg-brand hover:text-white active:border-blue-900 active:bg-blue-900 active:text-white aria-pressed:border-brand aria-pressed:bg-brand aria-pressed:text-white; }
   .btn-danger { @apply btn bg-err text-white hover:bg-red-700 active:bg-red-900; }
-  .input { @apply min-h-[52px] min-w-0 w-full rounded-xl border-2 border-slate-300 bg-white px-3 text-base font-semibold outline-none focus:border-brand disabled:bg-slate-100; touch-action: manipulation; }
+  .input { @apply min-h-[46px] min-w-0 w-full rounded-xl border-2 border-slate-300 bg-white px-2 text-sm font-semibold outline-none focus:border-brand disabled:bg-slate-100; touch-action: manipulation; }
   .label { @apply mb-1 block text-sm font-semibold text-muted; }
-  .camera-frame { width: 64vw; height: 64vw; max-width: 16rem; max-height: 16rem; width: min(64vw, 16rem); height: min(64vw, 16rem); }
+  .camera-frame { width: min(78vw, 52vh, 20rem); height: min(78vw, 52vh, 20rem); }
+}
+
+@media (max-width: 359px) {
+  .label { @apply text-xs; }
+  .card { border-radius: 0.875rem; }
+}
+
+@media (min-width: 360px) {
+  .btn, .input { min-height: 50px; padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+
+@media (min-width: 400px) {
+  .card { border-radius: 1rem; padding: 1rem; }
+  .btn, .input { font-size: 1rem; }
 }

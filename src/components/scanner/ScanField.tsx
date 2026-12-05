@@ -8,7 +8,7 @@ const TERMINATORS = (process.env.NEXT_PUBLIC_SCAN_TERMINATORS ?? 'Enter,Tab').sp
 const IDLE_MS = Number(process.env.NEXT_PUBLIC_SCAN_IDLE_MS ?? 0);
 
 interface Props {
-  onScan: (raw: string, source: ScanSource) => void;
+  onScan: (raw: string, source: ScanSource) => void | Promise<void>;
   disabled?: boolean;
   continuousCamera?: boolean;
   statusSlot?: React.ReactNode;
@@ -60,8 +60,8 @@ export default function ScanField({
           }}
         />
         <button type="button" aria-pressed={kb} onClick={() => { setKb(!kb); setTimeout(() => ref.current?.focus(), 0); }}
-          className="btn-ghost px-3" aria-label="Alternar teclado"><Keyboard /></button>
-        <button type="button" disabled={disabled} onClick={() => setCam(true)} className="btn-accent px-4" aria-label="Abrir câmera">
+          className="btn-ghost h-11 w-11 shrink-0 px-0" aria-label="Alternar teclado"><Keyboard /></button>
+        <button type="button" disabled={disabled} onClick={() => setCam(true)} className="btn-accent h-11 w-11 shrink-0 px-0" aria-label="Abrir câmera">
           <Camera />
         </button>
       </div>
