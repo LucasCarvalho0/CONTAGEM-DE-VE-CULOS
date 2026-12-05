@@ -382,7 +382,7 @@ export default function CountPage() {
         <Modal title="ENCERRAR CONTAGEM?" onClose={() => setEndModal(false)} tone="warn">
           <p>Início: <b>{fmtHM(state.count.startedAt)}</b> · Duração: <b>{duration(state.count.startedAt)}</b></p>
           <p>Blocos: <b>{state.summary.length}</b> · Veículos: <b>{state.stats.total}</b></p>
-          <ul className="text-sm">{state.summary.map((b) => <li key={b.blockName}>{b.blockName}: <b>{b.count}</b></li>)}</ul>
+          <ul className="max-h-[20dvh] space-y-1 overflow-y-auto rounded-lg bg-slate-50 p-2 text-sm">{state.summary.map((b) => <li key={b.blockName}>{b.blockName}: <b>{b.count}</b></li>)}</ul>
           {hasPending && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Não é possível encerrar com leituras pendentes de sincronização.</p>}
           <p className="text-sm text-muted">Depois de encerrada, a contagem não aceita novas leituras.</p>
           <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">

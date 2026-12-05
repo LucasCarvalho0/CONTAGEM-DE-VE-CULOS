@@ -40,3 +40,5 @@ body { @apply bg-bg text-slate-800 antialiased; }
 }
 
 .scan-input::placeholder { color: #64748b; font-size: 0.95rem; }
+
+.modal-panel { max-height: 90vh; max-height: 90dvh; }
