@@ -182,18 +182,18 @@ export default function CountPage() {
   return (
     <>
       <section className="card space-y-1">
-        <div className="flex items-center justify-between text-sm text-muted">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-xs min-[360px]:text-sm text-muted">
           <Clock />
           <span className={`flex items-center gap-1 font-semibold ${conn === 'online' ? 'text-ok' : conn === 'syncing' ? 'text-brand' : 'text-err'}`}>
             {conn === 'offline' ? <WifiOff size={16} /> : <Wifi size={16} />} {connLabel}
           </span>
         </div>
-        <h1 className="text-2xl font-extrabold text-navy">CONTAGEM DE VEÍCULOS</h1>
-        <p className="font-semibold">{completed ? 'Contagem finalizada' : hasCount ? 'Contagem em andamento' : 'Nenhuma contagem em andamento'}</p>
-        <div className="grid grid-cols-3 gap-2 pt-2 text-center">
-          <div className="rounded-xl bg-soft p-2"><p className="text-xs text-muted">Bloco atual</p><p className="text-lg font-extrabold text-navy">{state?.batch?.blockName ?? '—'}</p></div>
-          <div className="rounded-xl bg-soft p-2"><p className="text-xs text-muted">Neste bloco</p><p className="text-lg font-extrabold text-navy">{state?.stats.batchVehicles ?? 0}</p></div>
-          <div className="rounded-xl bg-soft p-2"><p className="text-xs text-muted">Total geral</p><p className="text-lg font-extrabold text-navy">{state?.stats.total ?? 0}</p></div>
+        <h1 className="break-words text-xl font-extrabold text-navy min-[400px]:text-2xl">CONTAGEM DE VEÍCULOS</h1>
+        <p className="break-words font-semibold">{completed ? 'Contagem finalizada' : hasCount ? 'Contagem em andamento' : 'Nenhuma contagem em andamento'}</p>
+        <div className="grid grid-cols-3 gap-1 pt-2 text-center min-[360px]:gap-2">
+          <div className="min-w-0 rounded-xl bg-soft p-2"><p className="break-words text-xs text-muted">Bloco atual</p><p className="break-all text-base font-extrabold text-navy min-[400px]:text-lg">{state?.batch?.blockName ?? '—'}</p></div>
+          <div className="min-w-0 rounded-xl bg-soft p-2"><p className="break-words text-xs text-muted">Neste bloco</p><p className="text-base font-extrabold text-navy min-[400px]:text-lg">{state?.stats.batchVehicles ?? 0}</p></div>
+          <div className="min-w-0 rounded-xl bg-soft p-2"><p className="break-words text-xs text-muted">Total geral</p><p className="text-base font-extrabold text-navy min-[400px]:text-lg">{state?.stats.total ?? 0}</p></div>
         </div>
         <p className="pt-1 text-sm text-muted">Blocos finalizados: <b>{state?.stats.finishedBlocks ?? 0}</b></p>
       </section>
@@ -202,9 +202,9 @@ export default function CountPage() {
         <section className="card space-y-2 border-accent">
           {hasPending && <p className="font-semibold text-accentDark">{pendingOnly.length} leitura(s) pendente(s) de sincronização. Ainda não estão registradas.</p>}
           {rejected.map((r) => (
-            <div key={r.clientRequestId} className="flex items-center justify-between gap-2 rounded-lg bg-red-50 p-2 text-sm">
-              <span><b>{r.vin}</b> rejeitado: {r.reason}</span>
-              <button className="btn-ghost min-h-[40px] px-3" onClick={async () => { await queue.remove(r.clientRequestId); refreshQueue(); }}>Descartar</button>
+            <div key={r.clientRequestId} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 p-2 text-sm">
+              <span className="min-w-0 flex-1 break-words"><b>{r.vin}</b> rejeitado: {r.reason}</span>
+              <button className="btn-ghost min-h-[40px] shrink-0 px-3" onClick={async () => { await queue.remove(r.clientRequestId); refreshQueue(); }}>Descartar</button>
             </div>
           ))}
         </section>
@@ -249,12 +249,12 @@ export default function CountPage() {
             )}
             {ok && (
               <div role="status" className="rounded-xl bg-ok p-4 text-white">
-                <p className="flex items-center gap-2 text-lg font-extrabold"><CheckCircle2 /> CHASSI REGISTRADO COM SUCESSO</p>
+                <p className="flex min-w-0 items-start gap-2 break-words text-base font-extrabold min-[400px]:text-lg"><CheckCircle2 className="mt-0.5 shrink-0" /> CHASSI REGISTRADO COM SUCESSO</p>
                 <p>Chassi: <b>{ok.vin}</b></p><p>Bloco: <b>{ok.blockName}</b></p>
                 <p>Registro: <b>Nº {ok.sequenceNumber}</b> · Horário: <b>{fmtTime(ok.scannedAt)}</b></p>
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <button className="btn-accent" onClick={() => setFinishModal(true)}><Flag size={20} /> FINALIZAR BLOCO</button>
               <button className="btn-danger" onClick={() => setEndModal(true)}>ENCERRAR CONTAGEM</button>
             </div>
@@ -262,8 +262,8 @@ export default function CountPage() {
 
           <section className="space-y-3">
             <div className="flex gap-2">
-              <button aria-pressed={scope === 'batch'} className="btn-ghost flex-1" onClick={() => setScope('batch')}>Bloco atual</button>
-              <button aria-pressed={scope === 'all'} className="btn-ghost flex-1" onClick={() => setScope('all')}>Toda a contagem</button>
+              <button aria-pressed={scope === 'batch'} className="btn-ghost flex-1 px-2 text-sm min-[400px]:text-base" onClick={() => setScope('batch')}>Bloco atual</button>
+              <button aria-pressed={scope === 'all'} className="btn-ghost flex-1 px-2 text-sm min-[400px]:text-base" onClick={() => setScope('all')}>Toda a contagem</button>
             </div>
             <div className="relative">
               <Search className="absolute left-3 top-4 text-muted" size={20} />
@@ -271,10 +271,10 @@ export default function CountPage() {
             </div>
             {items.length === 0 && <p className="card text-center text-muted">Nenhum veículo registrado.</p>}
             {items.map((r) => (
-              <article key={r.id} className="card flex items-center justify-between gap-3">
-                <div>
+              <article key={r.id} className="card flex min-w-0 items-center justify-between gap-2">
+                <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-muted">REGISTRO Nº {String(r.sequenceNumber).padStart(3, '0')} · {r.blockName}</p>
-                  <p className="font-mono text-lg font-bold text-navy">{r.vin}</p>
+                  <p className="break-all font-mono text-base font-bold text-navy min-[400px]:text-lg">{r.vin}</p>
                   <p className="text-sm text-muted">{fmtTime(r.scannedAt)}</p>
                 </div>
                 <button aria-label={`Excluir registro ${r.sequenceNumber}`} onClick={() => setDelTarget(r)}
@@ -313,7 +313,7 @@ export default function CountPage() {
         <Modal title="Excluir este veículo da contagem?" onClose={() => setDelTarget(null)}>
           <p>Chassi: <b className="font-mono">{delTarget.vin}</b></p>
           <p>Bloco: <b>{delTarget.blockName}</b> · Registro: <b>Nº {delTarget.sequenceNumber}</b></p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
             <button className="btn-ghost" onClick={() => setDelTarget(null)}>Cancelar</button>
             <button className="btn-danger" onClick={confirmDelete}>Confirmar exclusão</button>
           </div>
@@ -341,7 +341,7 @@ export default function CountPage() {
           <ul className="text-sm">{state.summary.map((b) => <li key={b.blockName}>{b.blockName}: <b>{b.count}</b></li>)}</ul>
           {hasPending && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Não é possível encerrar com leituras pendentes de sincronização.</p>}
           <p className="text-sm text-muted">Depois de encerrada, a contagem não aceita novas leituras.</p>
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
             <button className="btn-ghost" onClick={() => setEndModal(false)}>Cancelar</button>
             <button className="btn-accent" disabled={busy || hasPending} onClick={endCount}>{busy ? 'Encerrando…' : 'Encerrar'}</button>
           </div>

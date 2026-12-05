@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: 'Contagem', statusBarStyle: 'default' },
   icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0B2545' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0B2545', viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body>
         <PwaInstallPrompt />
         <Nav />
-        <main className="mx-auto w-full max-w-3xl space-y-4 px-3 pb-28 pt-4 md:pb-8">{children}</main>
+        <main className="mx-auto w-full max-w-3xl space-y-4 px-2 min-[360px]:px-3 pb-[calc(5rem+env(safe-area-inset-bottom))] pt-3 sm:pt-4 md:pb-8">{children}</main>
       </body>
     </html>
   );

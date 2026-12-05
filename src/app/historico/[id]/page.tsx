@@ -36,17 +36,17 @@ export default function HistoryDetail({ params }: { params: Promise<{ id: string
     <>
       <Link href="/historico" className="inline-flex items-center gap-1 font-semibold text-brand"><ArrowLeft size={18} /> Histórico</Link>
       <section className="card space-y-2">
-        <h1 className="text-2xl font-extrabold text-navy">Contagem de {fmtDate(d.startedAt)}</h1>
-        <p className="text-sm">{d.status === 'COMPLETED' ? 'Finalizada' : 'Em andamento'} · {fmtHM(d.startedAt)} → {d.finishedAt ? fmtHM(d.finishedAt) : '—'} · Duração {duration(d.startedAt, d.finishedAt)}</p>
+        <h1 className="break-words text-xl font-extrabold text-navy min-[400px]:text-2xl">Contagem de {fmtDate(d.startedAt)}</h1>
+        <p className="break-words text-sm">{d.status === 'COMPLETED' ? 'Finalizada' : 'Em andamento'} · {fmtHM(d.startedAt)} → {d.finishedAt ? fmtHM(d.finishedAt) : '—'} · Duração {duration(d.startedAt, d.finishedAt)}</p>
         <p><b>{d.total}</b> veículos · <b>{d.distinctBlocks}</b> blocos distintos</p>
         <a className="btn-primary w-full" href={`/api/export/${d.id}`}><Download size={20} /> BAIXAR EXCEL</a>
       </section>
       <section className="card space-y-2">
         <h2 className="font-extrabold text-navy">Blocos</h2>
         {d.batches.map((b) => (
-          <div key={b.id} className="flex items-center justify-between rounded-lg bg-soft p-2 text-sm">
-            <span><b>{b.blockName}</b> · {fmtHM(b.startedAt)} → {b.finishedAt ? fmtHM(b.finishedAt) : '—'}</span>
-            <span className="flex items-center gap-2">{b.vehicles} veíc.
+          <div key={b.id} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-soft p-2 text-sm">
+            <span className="min-w-0 flex-1 break-words"><b>{b.blockName}</b> · {fmtHM(b.startedAt)} → {b.finishedAt ? fmtHM(b.finishedAt) : '—'}</span>
+            <span className="flex shrink-0 items-center gap-2">{b.vehicles} veíc.
               <a className="rounded-lg bg-brand px-2 py-1 font-bold text-white active:bg-blue-900" href={`/api/export/${d.id}?block=${encodeURIComponent(b.blockName)}`} aria-label={`Excel do bloco ${b.blockName}`}><Download size={16} /></a>
             </span>
           </div>
@@ -54,8 +54,8 @@ export default function HistoryDetail({ params }: { params: Promise<{ id: string
       </section>
       <section id="veiculos" className="space-y-3">
         <h2 className="font-extrabold text-navy">Veículos</h2>
-        <div className="flex gap-2">
-          <select className="input w-40" value={block} onChange={(e) => setBlock(e.target.value)}>
+        <div className="flex flex-col gap-2 min-[400px]:flex-row">
+          <select className="input w-full min-[400px]:w-40" value={block} onChange={(e) => setBlock(e.target.value)}>
             <option value="">Todos</option>
             {d.summary.map((b) => <option key={b.blockName} value={b.blockName}>{b.blockName}</option>)}
           </select>

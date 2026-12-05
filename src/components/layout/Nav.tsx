@@ -27,7 +27,7 @@ export default function Nav() {
           </nav>
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map(({ href, label, icon: I }) => (
           <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
             className={`flex min-h-[64px] flex-col items-center justify-center gap-1 text-xs font-bold transition-colors ${active(href) ? 'bg-soft text-brand' : 'text-muted active:bg-blue-100'}`}>

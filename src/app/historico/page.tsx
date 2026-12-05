@@ -43,10 +43,10 @@ export default function HistoryPage() {
   return (
     <>
       <section className="card space-y-3">
-        <h1 className="text-2xl font-extrabold text-navy">Histórico de contagens</h1>
-        <div className="grid grid-cols-2 gap-2">
-          <div><label className="label">De (dia)</label><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
-          <div><label className="label">Até (dia)</label><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
+        <h1 className="break-words text-xl font-extrabold text-navy min-[400px]:text-2xl">Histórico de contagens</h1>
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
+          <div className="min-w-0"><label className="label">De (dia)</label><input type="date" className="input" value={from} onChange={(e) => setFrom(e.target.value)} /></div>
+          <div className="min-w-0"><label className="label">Até (dia)</label><input type="date" className="input" value={to} onChange={(e) => setTo(e.target.value)} /></div>
           <div><label className="label">Mês</label><input type="month" className="input" value={month} onChange={(e) => setMonth(e.target.value)} /></div>
           <div><label className="label">Ano</label><input inputMode="numeric" maxLength={4} className="input" placeholder="2026" value={year} onChange={(e) => setYear(e.target.value)} /></div>
           <div><label className="label">Bloco</label><input className="input uppercase" placeholder="BL 10" value={block} onChange={(e) => setBlock(e.target.value)} /></div>
@@ -56,7 +56,7 @@ export default function HistoryPage() {
             </select></div>
         </div>
         <div><label className="label">Chassi (VIN)</label><input className="input uppercase" placeholder="Pesquisar chassi" value={vin} onChange={(e) => setVin(e.target.value.toUpperCase())} /></div>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2">
           <button className="btn-ghost" onClick={clear} disabled={!hasFilter}>Limpar filtros</button>
           <a className="btn-primary" href={`/api/export?${qs()}`}><Download size={20} /> Excel filtrado</a>
         </div>
@@ -67,7 +67,7 @@ export default function HistoryPage() {
       {!loading && rows.length === 0 && <p className="card text-center text-muted">Nenhuma contagem encontrada.</p>}
       {rows.map((r) => (
         <article key={r.id} className="card space-y-2">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-extrabold text-navy">{fmtDate(r.startedAt)}</p>
             <span className={`rounded-full px-3 py-1 text-xs font-bold ${r.status === 'COMPLETED' ? 'bg-green-100 text-ok' : 'bg-orange-100 text-accentDark'}`}>
               {r.status === 'COMPLETED' ? 'FINALIZADA' : 'EM ANDAMENTO'}
@@ -75,7 +75,7 @@ export default function HistoryPage() {
           </div>
           <p className="text-sm text-muted">ID {r.id.slice(-8).toUpperCase()} · {fmtHM(r.startedAt)} → {r.finishedAt ? fmtHM(r.finishedAt) : '—'}</p>
           <p className="text-sm"><b>{r.vehicles}</b> veículos · <b>{r.blocks}</b> blocos</p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
             <Link className="btn-ghost min-h-[44px] px-2 text-sm" href={`/historico/${r.id}`}><Eye size={18} /> Detalhes</Link>
             <Link className="btn-ghost min-h-[44px] px-2 text-sm" href={`/historico/${r.id}#veiculos`}><List size={18} /> Veículos</Link>
             <a className="btn-primary min-h-[44px] px-2 text-sm" href={`/api/export/${r.id}`}><Download size={18} /> Excel</a>
