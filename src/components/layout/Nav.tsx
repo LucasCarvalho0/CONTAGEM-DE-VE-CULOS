@@ -16,7 +16,7 @@ export default function Nav() {
     <>
       <header className="bg-navy text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-3 py-2 min-[360px]:px-4 min-[360px]:py-3">
-          <span className="text-base font-bold min-[360px]:text-lg">Contagem de Veículos</span>
+          <span className="text-base font-bold min-[360px]:text-lg">Coleta Chassi</span>
           <nav className="hidden gap-1 md:flex">
             {items.map(({ href, label, icon: I }) => (
               <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}

@@ -4,11 +4,11 @@ import Nav from '@/components/layout/Nav';
 import PwaInstallPrompt from '@/components/pwa/PwaInstallPrompt';
 
 export const metadata: Metadata = {
-  title: 'Contagem de Veículos',
-  description: 'Contagem e conferência de veículos por QR Code',
+  title: 'Coleta Chassi',
+  description: 'Coleta e confer?ncia de chassis por QR Code',
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Contagem', statusBarStyle: 'default' },
-  icons: { icon: '/icons/icon-192.png', apple: '/icons/apple-touch-icon.png' },
+  appleWebApp: { capable: true, title: 'Coleta Chassi', statusBarStyle: 'default' },
+  icons: { icon: '/icons/icon-192.png?v=2', apple: '/icons/apple-touch-icon.png?v=2' },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0B2545', viewportFit: 'cover' };
 

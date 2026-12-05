@@ -1,5 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#0B2545"/>
-  <path d="M109 291h24l35-76c7-15 20-24 37-24h103c17 0 31 9 39 24l35 76h25c17 0 30 13 30 30v54c0 13-10 23-23 23h-19a53 53 0 0 1-104 0h-99a53 53 0 0 1-104 0h-9c-13 0-23-10-23-23v-54c0-17 13-30 30-30Zm93-62-28 62h183l-28-62c-3-6-8-9-15-9H217c-7 0-12 3-15 9Zm-38 166a25 25 0 1 0 0-50 25 25 0 0 0 0 50Zm209 0a25 25 0 1 0 0-50 25 25 0 0 0 0 50Z" fill="#fff"/>
-  <path d="M107 151v-25c0-11 9-20 20-20h25v22h-23v23h-22Zm252-45h25c11 0 20 9 20 20v25h-22v-23h-23v-22ZM107 361h22v23h23v22h-25c-11 0-20-9-20-20v-25Zm275 45h-23v-22h23v-23h22v25c0 11-9 20-20 20h-2Z" fill="#F97316"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Coleta Chassi</title>
+  <defs>
+    <linearGradient id="body" x1="80" y1="220" x2="430" y2="390" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#dcecff"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="176" y1="228" x2="374" y2="286" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#9ec9f2"/>
+      <stop offset="1" stop-color="#d8edff"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="#0b2545"/>
+  <circle cx="256" cy="255" r="188" fill="#123963"/>
+  <path d="M76 321c0-11 7-21 18-25l42-15 45-57c11-14 25-21 43-21h91c20 0 36 8 48 24l40 54 35 10c13 4 22 16 22 30v34c0 15-12 27-27 27h-18c-5 30-30 52-61 52s-56-22-61-52h-79c-5 30-30 52-61 52s-56-22-61-52H99c-13 0-23-10-23-23v-38Z" fill="url(#body)"/>
+  <path d="m174 278 29-38c5-7 12-11 21-11h43v50H174Zm108-49h33c11 0 20 5 27 14l28 35h-88v-49Z" fill="url(#glass)"/>
+  <path d="M268 229v105m74-84-8 56m-118 27h67" fill="none" stroke="#8aaed0" stroke-linecap="round" stroke-width="7"/>
+  <path d="M300 306h25" stroke="#0b2545" stroke-linecap="round" stroke-width="7"/>
+  <rect x="383" y="291" width="23" height="12" rx="6" fill="#f97316"/>
+  <rect x="96" y="298" width="18" height="11" rx="5.5" fill="#f97316"/>
+  <circle cx="177" cy="379" r="42" fill="#071a30"/>
+  <circle cx="177" cy="379" r="23" fill="#dcecff"/>
+  <circle cx="177" cy="379" r="10" fill="#f97316"/>
+  <circle cx="355" cy="379" r="42" fill="#071a30"/>
+  <circle cx="355" cy="379" r="23" fill="#dcecff"/>
+  <circle cx="355" cy="379" r="10" fill="#f97316"/>
+  <path d="M99 425h70m173 0h69" stroke="#f97316" stroke-linecap="round" stroke-opacity=".7" stroke-width="8"/>
 </svg>

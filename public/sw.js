@@ -1,4 +1,4 @@
-const CACHE_NAME = 'contagem-shell-v1';
+const CACHE_NAME = 'contagem-shell-v2';
 const OFFLINE_PAGE = '/offline.html';
 
 self.addEventListener('install', (event) => {
