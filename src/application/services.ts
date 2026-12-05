@@ -11,8 +11,8 @@ const extractor = new VinExtractionService(validator, {
   suffixFallback: process.env.NEXT_PUBLIC_VIN_SUFFIX_FALLBACK === 'true',
 });
 
-const lockCount = (tx: Tx, countId: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${countId}))`;
-const lockGlobal = (tx: Tx) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('count-create'))`;
+const lockCount = (tx: Tx, countId: string) => tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${countId}))`;
+const lockGlobal = (tx: Tx) => tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('count-create'))`;
 
 export class AuditService {
   static log(
