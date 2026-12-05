@@ -13,7 +13,7 @@ body { @apply bg-bg text-slate-800 antialiased; }
   .btn-danger { @apply btn bg-err text-white hover:bg-red-700 active:bg-red-900; }
   .input { @apply min-h-[46px] min-w-0 w-full rounded-xl border-2 border-slate-300 bg-white px-2 text-sm font-semibold outline-none focus:border-brand disabled:bg-slate-100; touch-action: manipulation; }
   .label { @apply mb-1 block text-sm font-semibold text-muted; }
-  .camera-frame { width: min(78vw, 52vh, 20rem); height: min(78vw, 52vh, 20rem); }
+  .camera-frame { width: min(70vw, 30dvh, 17rem); height: min(70vw, 30dvh, 17rem); }
 }
 
 @media (max-width: 359px) {

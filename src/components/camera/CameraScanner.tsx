@@ -73,11 +73,15 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-black">
-      <div className="relative flex-1">
+    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950">
+      <div className="relative h-[42dvh] min-h-44 max-h-[54dvh] shrink-0 bg-black">
         <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="camera-frame rounded-2xl border-4 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
+        </div>
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-xl bg-slate-950/75 px-3 py-2 text-white shadow-lg">
+          <p className="text-sm font-extrabold min-[400px]:text-base">Escaneie o QR Code da VIN label</p>
+          <p className="text-xs text-slate-200 min-[400px]:text-sm">Enquadre o código no centro da tela.</p>
         </div>
         {error && <p className="absolute inset-x-4 top-1/3 rounded-xl bg-err p-4 text-center font-semibold text-white">{error}</p>}
         <div className="absolute right-3 top-3 flex gap-2">
@@ -88,7 +92,7 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
           <button onClick={onClose} className="min-h-11 min-w-11 rounded-full bg-white/25 p-2.5 text-white active:bg-white/40" aria-label="Fechar câmera"><X /></button>
         </div>
       </div>
-      <div className="shrink-0 bg-navy p-2.5 pb-[calc(0.625rem+env(safe-area-inset-bottom))] text-white min-[360px]:p-3">{statusSlot ?? <p className="text-center text-sm">Aponte para o QR Code do veículo.</p>}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50 pb-[env(safe-area-inset-bottom)] text-slate-900">{statusSlot ?? <p className="p-4 text-center text-sm">Aponte para o QR Code do veículo.</p>}</div>
     </div>
   );
 }

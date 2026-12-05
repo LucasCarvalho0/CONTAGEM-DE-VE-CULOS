@@ -13,12 +13,13 @@ interface Props {
   continuousCamera?: boolean;
   statusSlot?: React.ReactNode;
   focusSignal?: number;
+  onCameraOpen?: () => void;
   placeholder?: string;
   title?: string;
 }
 
 export default function ScanField({
-  onScan, disabled, continuousCamera = false, statusSlot, focusSignal, placeholder = 'Bipe ou escaneie o QR Code', title = 'CHASSI / VIN',
+  onScan, disabled, continuousCamera = false, statusSlot, focusSignal, onCameraOpen, placeholder = 'Bipe ou escaneie o QR Code', title = 'CHASSI / VIN',
 }: Props) {
   const ref = useRef<HTMLInputElement>(null);
   const idle = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -61,7 +62,7 @@ export default function ScanField({
         />
         <button type="button" aria-pressed={kb} onClick={() => { setKb(!kb); setTimeout(() => ref.current?.focus(), 0); }}
           className="btn-ghost h-11 w-11 shrink-0 px-0" aria-label="Alternar teclado"><Keyboard /></button>
-        <button type="button" disabled={disabled} onClick={() => setCam(true)} className="btn-accent h-11 w-11 shrink-0 px-0" aria-label="Abrir câmera">
+        <button type="button" disabled={disabled} onClick={() => { onCameraOpen?.(); setCam(true); }} className="btn-accent h-11 w-11 shrink-0 px-0" aria-label="Abrir câmera">
           <Camera />
         </button>
       </div>

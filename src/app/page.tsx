@@ -35,6 +35,7 @@ export default function CountPage() {
   const [scope, setScope] = useState<'batch' | 'all'>('batch');
   const [q, setQ] = useState('');
   const [items, setItems] = useState<Rec[]>([]);
+  const [cameraRecents, setCameraRecents] = useState<Rec[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [finishModal, setFinishModal] = useState(false);
@@ -146,7 +147,9 @@ export default function CountPage() {
     try {
       const r = await send({ rawContent: raw, scanSource, clientRequestId });
       if (r.ok) {
-        setOk(r.data.record); setLastVin(r.data.record.vin); beep('ok'); buzz();
+        setOk(r.data.record); setLastVin(r.data.record.vin);
+        if (scanSource === 'CAMERA') setCameraRecents((prev) => [r.data.record, ...prev.filter((item) => item.id !== r.data.record.id)].slice(0, 8));
+        beep('ok'); buzz();
         refresh();
       } else if (r.status === 409 && r.data?.code === 'DUPLICATE' && r.data.existing) {
         setOk(null); setDup(r.data.existing); beep('err'); buzz([200, 100, 200]);
@@ -196,16 +199,38 @@ export default function CountPage() {
 
   const connLabel = { checking: 'Verificando conexão', online: 'Conectado', offline: 'Sem conexão com a internet' }[conn];
   const status = (
-    <div aria-live="polite" className="space-y-2 text-center">
+    <div aria-live="polite" className="mx-auto w-full max-w-xl space-y-3 p-3 text-center min-[400px]:p-4">
       {scanWorking && <p className="rounded-xl bg-blue-700 p-2 text-sm font-bold">Gravando o chassi...</p>}
       {dup && <p className="break-words rounded-xl bg-orange-600 p-2 text-sm font-bold">Já registrado: {dup.vin} · Nº {dup.sequenceNumber}</p>}
       {fail && <p role="alert" className="break-words rounded-xl bg-red-700 p-2 text-sm font-bold">{fail}</p>}
-      {!scanWorking && !dup && !fail && (
-        <div>
-          <p className="text-base font-bold">Total coletado: {Math.max(state?.stats.total ?? 0, ok?.sequenceNumber ?? 0)}</p>
-          <p className="text-xs text-blue-100">Pronto para o próximo QR code</p>
+      <div className="flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-white p-3 text-left shadow-sm min-[400px]:p-4">
+        <div className="min-w-0">
+          <p className="text-xs font-bold uppercase tracking-wide text-muted">Coleta por QR Code</p>
+          <p className="text-sm font-extrabold text-navy min-[400px]:text-base">Total coletado neste bloco</p>
+          {!scanWorking && !dup && !fail && <p className="text-xs font-semibold text-emerald-800">Pronto para a próxima leitura</p>}
         </div>
-      )}
+        <span className="flex h-12 min-w-12 shrink-0 items-center justify-center rounded-xl bg-emerald-100 px-3 text-2xl font-black text-emerald-800 min-[400px]:h-14 min-[400px]:text-3xl">
+          {state?.stats.batchVehicles ?? 0}
+        </span>
+      </div>
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-left shadow-sm">
+        <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5">
+          <h2 className="text-sm font-extrabold text-navy min-[400px]:text-base">Chassis coletados</h2>
+          <span className="text-xs font-semibold text-muted">{cameraRecents.length ? 'Mais recentes' : 'Aguardando leitura'}</span>
+        </div>
+        {cameraRecents.length ? (
+          <ol className="divide-y divide-slate-100">
+            {cameraRecents.map((record) => (
+              <li key={record.id} className="flex min-w-0 items-center gap-3 px-3 py-2">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-100 text-xs font-black text-blue-800">{record.sequenceNumber}</span>
+                <span className="min-w-0 flex-1 break-all font-mono text-sm font-bold text-slate-800 min-[400px]:text-base">{record.vin}</span>
+                <CheckCircle2 className="shrink-0 text-emerald-600" size={19} aria-label="Registrado" />
+              </li>
+            ))}
+          </ol>
+        ) : <p className="px-3 py-4 text-center text-sm text-muted">Os chassis lidos aparecerão numerados aqui.</p>}
+      </div>
+      <p className="pb-1 text-center text-xs text-muted">Feche a câmera no X para voltar à contagem.</p>
     </div>
   );
 
@@ -272,7 +297,8 @@ export default function CountPage() {
           <section className="card space-y-3">
             <h2 className="text-lg font-extrabold text-navy">Leitura do chassi</h2>
             <p className="text-sm text-muted">Bloco ativo: <b className="text-navy">{state.batch.blockName}</b> · iniciado às {fmtHM(state.batch.startedAt)}</p>
-            <ScanField disabled={!!ok || scanWorking} onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal} />
+            <ScanField disabled={!!ok || scanWorking} onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal}
+              onCameraOpen={() => setCameraRecents(items.filter((record) => record.blockName === state.batch?.blockName).slice(0, 8))} />
             <p className="text-sm text-muted">Último VIN: <b className="text-slate-800">{lastVin || '—'}</b></p>
             {fail && (
               <div role="alert" className="flex gap-2 rounded-xl bg-red-50 p-3 font-semibold text-err"><XCircle /> {fail}</div>
