@@ -22,11 +22,11 @@ type Handler = (req: Request, params: Record<string, string>) => Promise<unknown
 /** Envolve um handler: rate limit, tratamento de erros e respostas JSON padronizadas. */
 export function api(fn: Handler, okStatus = 200) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return async (req: Request, ctx?: { params?: Promise<any> }) => {
+  return async (req: Request, ctx: { params: Promise<any> }) => {
     try {
       const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'local';
       if (limited(ip)) throw new AppError(429, 'RATE_LIMIT', 'Muitas requisições. Aguarde um instante.');
-      const params = ctx?.params ? await ctx.params : {};
+      const params = await ctx.params;
       const res = await fn(req, params);
       if (res instanceof Response) return res;
       return NextResponse.json(res, { status: okStatus });
