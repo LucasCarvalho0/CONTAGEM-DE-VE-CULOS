@@ -46,7 +46,7 @@ export default function ScanField({
         <input
           id="scan" ref={ref} value={value} disabled={disabled} placeholder={placeholder}
           inputMode={kb ? 'text' : 'none'} autoComplete="off" autoCapitalize="characters" spellCheck={false}
-          className="input flex-1 tracking-wide"
+          className="input scan-input flex-1 tracking-wide placeholder:text-slate-500"
           onChange={(e) => {
             setValue(e.target.value);
             if (IDLE_MS > 0) {

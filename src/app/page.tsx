@@ -310,8 +310,8 @@ export default function CountPage() {
               <button aria-pressed={scope === 'all'} className="btn-ghost flex-1 px-2 text-sm min-[400px]:text-base" onClick={() => setScope('all')}>Toda a contagem</button>
             </div>
             <div className="relative">
-              <Search className="absolute left-3 top-4 text-muted" size={20} />
-              <input className="input pl-10" placeholder="Pesquisar por VIN" value={q} onChange={(e) => setQ(e.target.value)} />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" size={20} />
+              <input className="input input-search pl-12" placeholder="Pesquisar por VIN" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
             {items.length === 0 && <p className="card text-center text-muted">Nenhum veículo registrado.</p>}
             {items.map((r) => (

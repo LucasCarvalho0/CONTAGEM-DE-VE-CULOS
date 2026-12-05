@@ -22,10 +22,21 @@ body { @apply bg-bg text-slate-800 antialiased; }
 }
 
 @media (min-width: 360px) {
-  .btn, .input { min-height: 50px; padding-left: 0.75rem; padding-right: 0.75rem; }
+  .btn, .input { min-height: 50px; padding-right: 0.75rem; }
+  .btn, .input:not(.input-search) { padding-left: 0.75rem; }
 }
 
 @media (min-width: 400px) {
   .card { border-radius: 1rem; padding: 1rem; }
   .btn, .input { font-size: 1rem; }
 }
+
+.scan-input {
+  min-height: 56px;
+  padding-left: 0.875rem;
+  border-radius: 0.875rem;
+  font-size: 1rem;
+  letter-spacing: 0.01em;
+}
+
+.scan-input::placeholder { color: #64748b; font-size: 0.95rem; }
