@@ -232,7 +232,7 @@ export default function CountPage() {
             <Play size={20} /> {starting ? 'INICIANDO…' : 'INICIAR BLOCO'}
           </button>
           {hasCount && (
-            <button className="btn-ghost w-full" onClick={() => setEndModal(true)}><Flag size={20} /> ENCERRAR CONTAGEM</button>
+            <button className="btn-danger w-full" onClick={() => setEndModal(true)}><Flag size={20} /> ENCERRAR CONTAGEM</button>
           )}
         </section>
       )}
@@ -256,7 +256,7 @@ export default function CountPage() {
             )}
             <div className="grid grid-cols-2 gap-2">
               <button className="btn-accent" onClick={() => setFinishModal(true)}><Flag size={20} /> FINALIZAR BLOCO</button>
-              <button className="btn-ghost" onClick={() => setEndModal(true)}>ENCERRAR CONTAGEM</button>
+              <button className="btn-danger" onClick={() => setEndModal(true)}>ENCERRAR CONTAGEM</button>
             </div>
           </section>
 
