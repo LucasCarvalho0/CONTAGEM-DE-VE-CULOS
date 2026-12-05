@@ -1,0 +1,130 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { Download, Smartphone } from 'lucide-react';
+
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+};
+
+const CHOICE_KEY = 'contagem-pwa-install-choice';
+
+export default function PwaInstallPrompt() {
+  const installEvent = useRef<InstallPromptEvent | null>(null);
+  const [open, setOpen] = useState(false);
+  const [instructions, setInstructions] = useState(false);
+  const [installing, setInstalling] = useState(false);
+
+  useEffect(() => {
+    const standalone = window.matchMedia('(display-mode: standalone)').matches ||
+      (navigator as Navigator & { standalone?: boolean }).standalone === true;
+
+    const choice = localStorage.getItem(CHOICE_KEY);
+    if (!standalone && choice !== 'declined' && choice !== 'installed') setOpen(true);
+
+    const onBeforeInstall = (event: Event) => {
+      event.preventDefault();
+      installEvent.current = event as InstallPromptEvent;
+    };
+    const onInstalled = () => {
+      localStorage.setItem(CHOICE_KEY, 'installed');
+      setOpen(false);
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    navigator.serviceWorker?.register('/sw.js').catch((error) => {
+      console.error('Não foi possível preparar o aplicativo para instalação.', error);
+    });
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const skipInstall = () => {
+    localStorage.setItem(CHOICE_KEY, 'declined');
+    setOpen(false);
+  };
+
+  const install = async () => {
+    let prompt = installEvent.current;
+    if (!prompt) {
+      setInstalling(true);
+      try {
+        await Promise.race([
+          navigator.serviceWorker?.ready,
+          new Promise((resolve) => setTimeout(resolve, 2000)),
+        ]);
+      } finally {
+        setInstalling(false);
+      }
+      prompt = installEvent.current;
+      if (!prompt) {
+        setInstructions(true);
+        return;
+      }
+    }
+
+    setInstalling(true);
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      installEvent.current = null;
+      if (choice.outcome === 'accepted') localStorage.setItem(CHOICE_KEY, 'installed');
+      else localStorage.setItem(CHOICE_KEY, 'declined');
+      setOpen(false);
+    } catch {
+      installEvent.current = null;
+      setInstructions(true);
+    } finally {
+      setInstalling(false);
+    }
+  };
+
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-navy/65 p-3 backdrop-blur-sm sm:items-center">
+      <section
+        aria-labelledby="pwa-install-title"
+        aria-modal="true"
+        className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
+        role="dialog"
+      >
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-soft text-brand">
+          {instructions ? <Smartphone aria-hidden="true" size={32} /> : <Download aria-hidden="true" size={32} />}
+        </div>
+        <h1 className="text-center text-2xl font-extrabold text-navy" id="pwa-install-title">
+          {instructions ? 'Como instalar o aplicativo' : 'Instalar o aplicativo'}
+        </h1>
+
+        {instructions ? (
+          <div className="mt-4 space-y-3 text-center text-sm leading-6 text-slate-600">
+            <p>Abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</p>
+            <p>No iPhone ou iPad, abra este link no Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+          </div>
+        ) : (
+          <p className="mt-3 text-center leading-6 text-slate-600">
+            Instale no seu dispositivo para abrir a contagem como um aplicativo. Você também pode continuar pelo navegador.
+          </p>
+        )}
+
+        <div className="mt-7 grid gap-3">
+          {instructions ? (
+            <button className="btn-primary w-full" onClick={skipInstall}>Entendi</button>
+          ) : (
+            <>
+              <button className="btn-primary w-full" disabled={installing} onClick={install}>
+                {installing ? 'Abrindo instalação…' : 'Sim, instalar'}
+              </button>
+              <button className="btn-ghost w-full" onClick={skipInstall}>Não, continuar sem instalar</button>
+            </>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

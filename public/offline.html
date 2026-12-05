@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0B2545">
+    <title>Sem conexão · Contagem de Veículos</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; padding: 24px; display: grid; place-items: center; background: #f8fafc; color: #0b2545; font: 16px/1.5 system-ui, sans-serif; }
+      main { width: min(100%, 420px); padding: 32px; border: 1px solid #e2e8f0; border-radius: 24px; background: white; text-align: center; box-shadow: 0 12px 36px #0b254514; }
+      h1 { margin: 0 0 12px; font-size: 1.5rem; }
+      p { margin: 0; color: #64748b; }
+      button { min-height: 52px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 12px; background: #2563eb; color: white; font: inherit; font-weight: 700; cursor: pointer; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Você está sem conexão</h1>
+      <p>Conecte-se à internet para abrir a contagem e sincronizar as leituras pendentes.</p>
+      <button onclick="location.reload()">Tentar novamente</button>
+    </main>
+  </body>
+</html>
