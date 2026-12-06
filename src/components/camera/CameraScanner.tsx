@@ -73,10 +73,10 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-slate-950">
-      <div className="relative h-[42dvh] min-h-44 max-h-[54dvh] shrink-0 bg-black">
+    <div className="fixed inset-0 z-50 flex h-[100dvh] flex-col bg-slate-950">
+      <div className="relative h-[50dvh] min-h-60 max-h-[56dvh] shrink-0 bg-black">
         <video ref={videoRef} className="h-full w-full object-cover" muted playsInline />
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-20 top-14 flex items-center justify-center">
           <div className="camera-frame rounded-2xl border-4 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-xl bg-slate-950/75 px-3 py-2 text-white shadow-lg">
@@ -84,7 +84,7 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
           <p className="text-xs text-slate-200 min-[400px]:text-sm">Enquadre o código no centro da tela.</p>
         </div>
         {error && <p className="absolute inset-x-4 top-1/3 rounded-xl bg-err p-4 text-center font-semibold text-white">{error}</p>}
-        <div className="absolute right-3 top-3 flex gap-2">
+        <div className="absolute right-3 top-3 z-10 flex gap-2">
           {torchOk && (
             <button aria-pressed={torchOn} onClick={toggleTorch}
               className={`min-h-11 min-w-11 rounded-full p-2.5 text-white ${torchOn ? 'bg-accent' : 'bg-white/25'}`} aria-label="Lanterna"><Flashlight /></button>
