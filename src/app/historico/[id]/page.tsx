@@ -60,7 +60,7 @@ export default function HistoryDetail({ params }: { params: Promise<{ id: string
             {d.summary.map((b) => <option key={b.blockName} value={b.blockName}>{b.blockName}</option>)}
           </select>
           <div className="relative flex-1"><Search className="absolute left-3 top-4 text-muted" size={20} />
-            <input className="input pl-10" placeholder="Pesquisar VIN" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+            <input className="input input-search pl-12" placeholder="Pesquisar VIN" value={q} onChange={(e) => setQ(e.target.value)} /></div>
         </div>
         {items.map((r) => (
           <article key={r.id} className="card">
