@@ -8,7 +8,13 @@ export const metadata: Metadata = {
   description: 'Coleta e confer?ncia de chassis por QR Code',
   manifest: '/manifest.webmanifest',
   appleWebApp: { capable: true, title: 'Coleta Chassi', statusBarStyle: 'default' },
-  icons: { icon: '/icons/icon-192.png?v=3', apple: '/icons/apple-touch-icon.png?v=3' },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png?v=4', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png?v=4', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: '/icons/apple-touch-icon.png?v=4',
+  },
 };
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#0B2545', viewportFit: 'cover' };
 

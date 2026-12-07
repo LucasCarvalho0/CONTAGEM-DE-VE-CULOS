@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { History, ScanLine, SearchCheck } from 'lucide-react';
 
@@ -16,7 +17,14 @@ export default function Nav() {
     <>
       <header className="bg-navy text-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-3 py-2 min-[360px]:px-4 min-[360px]:py-3">
-          <span className="text-base font-bold min-[360px]:text-lg">Coleta Chassi</span>
+          <Image
+            src="/icons/logo.png"
+            alt="Coleta Chassi"
+            width={192}
+            height={108}
+            priority
+            className="h-11 w-auto rounded bg-white object-contain p-0.5"
+          />
           <nav className="hidden gap-1 md:flex">
             {items.map(({ href, label, icon: I }) => (
               <Link key={href} href={href} aria-current={active(href) ? 'page' : undefined}
