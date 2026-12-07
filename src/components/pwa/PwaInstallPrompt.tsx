@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Download, Smartphone } from 'lucide-react';
+import Image from 'next/image';
+import { Smartphone } from 'lucide-react';
 
 type InstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -94,21 +95,23 @@ export default function PwaInstallPrompt() {
         className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl sm:p-8"
         role="dialog"
       >
-        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-soft text-brand">
-          {instructions ? <Smartphone aria-hidden="true" size={32} /> : <Download aria-hidden="true" size={32} />}
+        <div className="mx-auto mb-5 flex h-20 w-36 items-center justify-center overflow-hidden rounded-2xl bg-white">
+          {instructions ? <Smartphone aria-hidden="true" className="text-brand" size={32} /> : (
+            <Image src="/icons/logo.png" alt="Coleta Chassi" width={160} height={90} priority className="h-full w-full object-contain" />
+          )}
         </div>
         <h1 className="text-center text-2xl font-extrabold text-navy" id="pwa-install-title">
-          {instructions ? 'Como instalar o aplicativo' : 'Instalar o aplicativo'}
+          {instructions ? 'Como instalar o Coleta Chassi' : 'Instalar o Coleta Chassi'}
         </h1>
 
         {instructions ? (
           <div className="mt-4 space-y-3 text-center text-sm leading-6 text-slate-600">
-            <p>Abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</p>
-            <p>No iPhone ou iPad, abra este link no Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+            <p>Para instalar, abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</p>
+            <p>No iPhone ou iPad, abra este link no Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. O ícone instalado usará a logo do Coleta Chassi.</p>
           </div>
         ) : (
           <p className="mt-3 text-center leading-6 text-slate-600">
-            Instale no seu dispositivo para abrir a contagem como um aplicativo. Você também pode continuar pelo navegador.
+            Instale o aplicativo com a logo Coleta Chassi no seu dispositivo, ou continue usando este link no navegador.
           </p>
         )}
 
@@ -118,9 +121,9 @@ export default function PwaInstallPrompt() {
           ) : (
             <>
               <button className="btn-primary w-full" disabled={installing} onClick={install}>
-                {installing ? 'Abrindo instalação…' : 'Sim, instalar'}
+                {installing ? 'Abrindo instalação…' : 'Instalar aplicativo'}
               </button>
-              <button className="btn-ghost w-full" onClick={skipInstall}>Não, continuar sem instalar</button>
+              <button className="btn-ghost w-full" onClick={skipInstall}>Continuar pelo navegador</button>
             </>
           )}
         </div>
