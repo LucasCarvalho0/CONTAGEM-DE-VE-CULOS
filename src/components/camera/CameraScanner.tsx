@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { BrowserQRCodeReader, type IScannerControls } from '@zxing/browser';
+import { BrowserMultiFormatReader, type IScannerControls } from '@zxing/browser';
 import { Flashlight, X } from 'lucide-react';
 
 interface Props {
@@ -33,7 +33,7 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
   useEffect(() => {
     let cancelled = false;
     const video = videoRef.current!;
-    const reader = new BrowserQRCodeReader(undefined, { delayBetweenScanAttempts: 150 });
+    const reader = new BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 150 });
     const processScan = (text: string) => {
       processing.current = true;
       const pending = cb.current.onResult(text);
@@ -80,7 +80,7 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
           <div className="camera-frame rounded-2xl border-4 border-white/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.45)]" />
         </div>
         <div className="pointer-events-none absolute inset-x-3 bottom-3 rounded-xl bg-slate-950/75 px-3 py-2 text-white shadow-lg">
-          <p className="text-sm font-extrabold min-[400px]:text-base">Escaneie o QR Code da VIN label</p>
+          <p className="text-sm font-extrabold min-[400px]:text-base">Escaneie o QR Code ou código de barras da VIN label</p>
           <p className="text-xs text-slate-200 min-[400px]:text-sm">Enquadre o código no centro da tela.</p>
         </div>
         {error && <p className="absolute inset-x-4 top-1/3 rounded-xl bg-err p-4 text-center font-semibold text-white">{error}</p>}
@@ -92,7 +92,7 @@ export default function CameraScanner({ onResult, onClose, continuous = false, p
           <button onClick={onClose} className="min-h-11 min-w-11 rounded-full bg-white/25 p-2.5 text-white active:bg-white/40" aria-label="Fechar câmera"><X /></button>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50 pb-[env(safe-area-inset-bottom)] text-slate-900">{statusSlot ?? <p className="p-4 text-center text-sm">Aponte para o QR Code do veículo.</p>}</div>
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-slate-50 pb-[env(safe-area-inset-bottom)] text-slate-900">{statusSlot ?? <p className="p-4 text-center text-sm">Aponte para o QR Code ou código de barras do veículo.</p>}</div>
     </div>
   );
 }
