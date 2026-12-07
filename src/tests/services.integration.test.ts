@@ -81,10 +81,16 @@ describe.skipIf(!run)('serviços (banco real)', () => {
     expect((await new S.ConferenceService().lookup(vin(1))).status).toBe('HISTORY');
   });
 
-  it('nova contagem permite o mesmo VIN novamente', async () => {
+  it('impede repetir o VIN no mesmo dia, mas aceita em outro dia', async () => {
     const b = new S.BlockService(), v = new S.VehicleService(), c = new S.CountService();
-    const st = await b.start('BL 1'); await v.register(vin(1), 'CAMERA'); await c.finish(st.count!.id);
+    const st = await b.start('BL 1');
+    const first = await v.register(vin(1), 'CAMERA');
+    await c.finish(st.count!.id);
     await b.start('BL 1');
+    await expect(v.register(vin(1), 'CAMERA')).rejects.toMatchObject({ status: 409, code: 'DUPLICATE' });
+    await prisma.vehicleRecord.update({
+      where: { id: first.record.id }, data: { scannedAt: new Date(Date.now() - 48 * 60 * 60 * 1000) },
+    });
     expect((await v.register(vin(1), 'CAMERA')).record.sequenceNumber).toBe(1);
   });
 });

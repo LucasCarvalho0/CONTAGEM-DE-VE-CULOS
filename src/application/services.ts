@@ -13,6 +13,14 @@ const extractor = new VinExtractionService(validator, {
 
 const lockCount = (tx: Tx, countId: string) => tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${countId})) IS NULL`;
 const lockGlobal = (tx: Tx) => tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('count-create')) IS NULL`;
+const lockScanDay = (tx: Tx, day: string) => tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`vehicle-scan:${day}`})) IS NULL`;
+const saoPauloDay = (date: Date) => {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
+  return `${values.year}-${values.month}-${values.day}`;
+};
 
 export class AuditService {
   static log(
@@ -218,14 +226,33 @@ export class VehicleService {
           : await tx.blockBatch.findFirst({ where: { countSessionId: count.id, status: 'IN_PROGRESS' } });
         if (!batch) throw new AppError(409, 'NO_ACTIVE_BLOCK', 'Não há bloco ativo. Informe e inicie um bloco.');
 
-        const dup = await tx.vehicleRecord.findUnique({ where: { countSessionId_vin: { countSessionId: count.id, vin } } });
-        if (dup) throw new AppError(409, 'DUPLICATE', 'Este veículo já foi contabilizado nesta contagem.', { existing: toRec(dup) });
+        let scannedAt = new Date();
+        let scanDay = saoPauloDay(scannedAt);
+        while (true) {
+          await lockScanDay(tx, scanDay);
+          scannedAt = new Date();
+          const currentDay = saoPauloDay(scannedAt);
+          if (currentDay === scanDay) break;
+          scanDay = currentDay;
+        }
+
+        const dup = await tx.vehicleRecord.findFirst({
+          where: {
+            vin,
+            OR: [
+              { countSessionId: count.id },
+              { scannedAt: { gte: dayStart(scanDay), lte: dayEnd(scanDay) } },
+            ],
+          },
+          orderBy: { scannedAt: 'asc' },
+        });
+        if (dup) throw new AppError(409, 'DUPLICATE', 'Este chassi já foi contabilizado nesta data.', { existing: toRec(dup) });
 
         const total = await tx.vehicleRecord.count({ where: { countSessionId: count.id } });
         const rec = await tx.vehicleRecord.create({
           data: {
             countSessionId: count.id, blockBatchId: batch.id, vin, blockName: batch.blockName,
-            sequenceNumber: total + 1, scanSource, clientRequestId,
+            sequenceNumber: total + 1, scanSource, clientRequestId, scannedAt,
           },
         });
         await AuditService.log(tx, count.id, 'VEHICLE_REGISTERED', { vehicleRecordId: rec.id, newData: toRec(rec) });
