@@ -16,7 +16,9 @@ export const startBlockSchema = z.object({ blockName: blockNameSchema });
 export const registerVehicleSchema = z.object({
   rawContent: z.string().min(1, 'Leitura vazia.').max(4000),
   scanSource: z.enum(['INDUSTRIAL_SCANNER', 'CAMERA']),
-  clientRequestId: z.string().min(8).max(100).optional(),
+  clientRequestId: z.string().min(8).max(100),
+  countSessionId: z.string().min(1).max(100),
+  blockBatchId: z.string().min(1).max(100),
 });
 
 export const conferenceSchema = z.object({ rawContent: z.string().min(1, 'Informe o chassi.').max(4000) });

@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, CheckCircle2, Download, Flag, History, Play, Search, Trash2, Wifi, WifiOff, X, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Download, Flag, History, Play, Search, Trash2, Wifi, WifiOff, XCircle } from 'lucide-react';
 import ScanField from '@/components/scanner/ScanField';
 import Modal from '@/components/ui/Modal';
 import { api, NetworkError } from '@/lib/client';
@@ -44,7 +44,8 @@ export default function CountPage() {
   const [completed, setCompleted] = useState<CountDetail | null>(null);
   const [focusSignal, setFocusSignal] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [scanWorking, setScanWorking] = useState(false);
+  const [scanRequests, setScanRequests] = useState(0);
+  const scanWorking = scanRequests > 0;
   const syncing = useRef(false);
   const connectionCheckId = useRef(0);
 
@@ -57,7 +58,7 @@ export default function CountPage() {
 
   const refreshQueue = useCallback(async () => { try { setPending(await queue.all()); } catch { /* IndexedDB indisponível */ } }, []);
 
-  const send = (p: { rawContent: string; scanSource: ScanSource; clientRequestId: string }) =>
+  const send = (p: PendingScan & { countSessionId: string; blockBatchId: string }) =>
     api<{ record: Rec } & { existing?: Rec; message?: string; code?: string }>('/api/vehicles', { method: 'POST', body: p });
 
   const sync = useCallback(async () => {
@@ -66,9 +67,17 @@ export default function CountPage() {
     try {
       const list = (await queue.all()).filter((p) => p.status === 'pending');
       for (const p of list) {
+        if (!p.countSessionId || !p.blockBatchId) {
+          await queue.put({ ...p, status: 'rejected', reason: 'Leitura antiga sem identificação do bloco. Confira o chassi antes de continuar.' });
+          continue;
+        }
         try {
-          const r = await send(p);
+          const r = await send(p as PendingScan & { countSessionId: string; blockBatchId: string });
           if (r.ok) await queue.remove(p.clientRequestId);
+          else if (r.status === 409 && r.data?.code === 'DUPLICATE' && r.data.existing) {
+            await queue.remove(p.clientRequestId);
+            setDup(r.data.existing);
+          }
           else await queue.put({ ...p, status: 'rejected', reason: r.data?.message ?? 'Rejeitado pelo servidor.' });
         } catch { break; }
       }
@@ -128,6 +137,11 @@ export default function CountPage() {
 
   async function startBlock() {
     setError(''); setStarting(true);
+    if (pending.length > 0) {
+      setError('Resolva as leituras pendentes ou rejeitadas antes de iniciar outro bloco.');
+      setStarting(false);
+      return;
+    }
     try {
       const r = await api<ActiveState & { message?: string }>('/api/blocks', { method: 'POST', body: { blockName: blockInput } });
       if (r.ok) { setState(r.data); setBlockInput(''); setResumed(true); setCompleted(null); setFocusSignal((n) => n + 1); }
@@ -140,29 +154,56 @@ export default function CountPage() {
     setFail(''); setDup(null); setOk(null);
     const ex = extractVin(raw);
     if (!ex.ok) { setOk(null); setFail(ex.message); beep('err'); buzz([200, 100, 200]); return; }
-    const inQueue = (await queue.all().catch(() => [])).find((p) => p.vin === ex.vin && p.status === 'pending');
-    if (inQueue) { setFail('Este chassi já está pendente de sincronização.'); beep('err'); return; }
+    const count = state?.count;
+    const batch = state?.batch;
+    if (!count || !batch) {
+      setFail('Contagem ou bloco não identificado. Atualize a tela antes de ler.'); beep('err'); return;
+    }
+    const countSessionId = count.id;
+    const blockBatchId = batch.id;
     const clientRequestId = crypto.randomUUID();
-    setScanWorking(true);
+    const pendingScan: PendingScan & { countSessionId: string; blockBatchId: string } = {
+      clientRequestId, rawContent: raw, vin: ex.vin, scanSource, countSessionId, blockBatchId, blockName: batch.blockName,
+      createdAt: Date.now(), status: 'pending',
+    };
+    setScanRequests((n) => n + 1);
+    let stored = false;
     try {
-      const r = await send({ rawContent: raw, scanSource, clientRequestId });
+      try {
+        await queue.put(pendingScan);
+        stored = true;
+        await refreshQueue();
+      } catch {
+        setOk(null); setFail('Não foi possível salvar a leitura neste aparelho. O chassi não foi enviado; tente ler novamente.');
+        beep('err');
+        return;
+      }
+      const r = await send(pendingScan);
       if (r.ok) {
+        await queue.remove(clientRequestId);
         setOk(r.data.record); setLastVin(r.data.record.vin);
         if (scanSource === 'CAMERA') setCameraRecents((prev) => [r.data.record, ...prev.filter((item) => item.id !== r.data.record.id)].slice(0, 8));
         beep('ok'); buzz();
         refresh();
       } else if (r.status === 409 && r.data?.code === 'DUPLICATE' && r.data.existing) {
+        await queue.remove(clientRequestId);
         setOk(null); setDup(r.data.existing); beep('err'); buzz([200, 100, 200]);
-      } else { setOk(null); setFail(r.data?.message ?? 'Erro ao registrar.'); beep('err'); }
+      } else {
+        await queue.put({ ...pendingScan, status: 'rejected', reason: r.data?.message ?? 'Rejeitado pelo servidor.' });
+        setOk(null); setFail(r.data?.message ?? 'Leitura preservada para conferência; não foi registrada.'); beep('err');
+      }
     } catch (e) {
-      if (e instanceof NetworkError) {
-        await queue.put({ clientRequestId, rawContent: raw, vin: ex.vin, scanSource, createdAt: Date.now(), status: 'pending' }).catch(() => {});
-        setOk(null); setLastVin(ex.vin); setFail('Leitura salva; aguardando conexao para registrar.'); refreshQueue();
-      } else setFail('Erro inesperado.');
+      if (stored && e instanceof NetworkError) {
+        setOk(null); setLastVin(ex.vin); setFail('Leitura salva neste aparelho; aguardando conexão para registrar.');
+      } else if (stored) {
+        setOk(null); setFail('Leitura preservada neste aparelho; aguardando conferência.');
+      } else setFail('Erro ao salvar a leitura neste aparelho. Tente ler novamente.');
+    } finally {
+      setScanRequests((n) => Math.max(0, n - 1));
+      refreshQueue();
+      setFocusSignal((n) => n + 1);
     }
-    setScanWorking(false);
-    setFocusSignal((n) => n + 1);
-  }, [refresh, refreshQueue]);
+  }, [refresh, refreshQueue, state?.count?.id, state?.batch?.id]);
 
   async function finishBlock() {
     if (!state?.batch) return;
@@ -192,6 +233,7 @@ export default function CountPage() {
   const pendingOnly = pending.filter((p) => p.status === 'pending');
   const rejected = pending.filter((p) => p.status === 'rejected');
   const hasPending = pendingOnly.length > 0;
+  const hasUnresolvedScans = pending.length > 0 || scanWorking;
   const hasCount = !!state?.count;
   const showResume = hasCount && !resumed && !completed;
   const showBlockForm = !completed && !showResume && !state?.batch;
@@ -258,8 +300,8 @@ export default function CountPage() {
           {hasPending && <p className="font-semibold text-accentDark">{pendingOnly.length} leitura(s) pendente(s) de sincronização. Ainda não estão registradas.</p>}
           {rejected.map((r) => (
             <div key={r.clientRequestId} className="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg bg-red-50 p-2 text-sm">
-              <span className="min-w-0 flex-1 break-words"><b>{r.vin}</b> rejeitado: {r.reason}</span>
-              <button className="btn-ghost min-h-[40px] shrink-0 px-3" onClick={async () => { await queue.remove(r.clientRequestId); refreshQueue(); }}>Descartar</button>
+              <span className="min-w-0 flex-1 break-words"><b>{r.vin}</b> · Bloco {r.blockName ?? 'não identificado'} · rejeitado: {r.reason}</span>
+              <button className="btn-ghost min-h-[40px] shrink-0 px-3" onClick={async () => { await queue.remove(r.clientRequestId); refreshQueue(); }}>Remover após conferência</button>
             </div>
           ))}
         </section>
@@ -283,7 +325,7 @@ export default function CountPage() {
               onKeyDown={(e) => e.key === 'Enter' && blockInput.trim() && startBlock()} />
           </div>
           {error && <p className="font-semibold text-err">{error}</p>}
-          <button className="btn-accent w-full" disabled={!blockInput.trim() || starting} onClick={startBlock}>
+          <button className="btn-accent w-full" disabled={!blockInput.trim() || starting || hasUnresolvedScans} onClick={startBlock}>
             <Play size={20} /> {starting ? 'INICIANDO…' : 'INICIAR BLOCO'}
           </button>
           {hasCount && (
@@ -297,7 +339,7 @@ export default function CountPage() {
           <section className="card space-y-3">
             <h2 className="text-lg font-extrabold text-navy">Leitura do chassi</h2>
             <p className="text-sm text-muted">Bloco ativo: <b className="text-navy">{state.batch.blockName}</b> · iniciado às {fmtHM(state.batch.startedAt)}</p>
-            <ScanField disabled={!!ok || scanWorking} onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal}
+            <ScanField disabled={busy || finishModal || endModal} onScan={handleScan} continuousCamera statusSlot={status} focusSignal={focusSignal}
               onCameraOpen={() => setCameraRecents(items.filter((record) => record.blockName === state.batch?.blockName).slice(0, 8))} />
             <p className="text-sm text-muted">Último VIN: <b className="text-slate-800">{lastVin || '—'}</b></p>
             {fail && (
@@ -385,11 +427,11 @@ export default function CountPage() {
           <p>Bloco: <b>{state.batch.blockName}</b></p>
           <p>Veículos registrados: <b>{state.stats.batchVehicles}</b></p>
           <p>Início: <b>{fmtHM(state.batch.startedAt)}</b> · Agora: <b>{fmtHM(new Date())}</b></p>
-          {hasPending && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Há leituras pendentes de sincronização. Aguarde antes de finalizar.</p>}
+          {hasUnresolvedScans && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Resolva todas as leituras pendentes ou rejeitadas antes de finalizar.</p>}
           <div className="space-y-2">
             <button className="btn-ghost w-full" onClick={() => setFinishModal(false)}>Continuar neste bloco</button>
-            <button className="btn-accent w-full" disabled={busy || hasPending} onClick={finishBlock}>Finalizar e iniciar outro bloco</button>
-            <button className="btn-primary w-full" disabled={busy || hasPending} onClick={() => { setFinishModal(false); setEndModal(true); }}>Finalizar contagem geral</button>
+            <button className="btn-accent w-full" disabled={busy || hasUnresolvedScans} onClick={finishBlock}>Finalizar e iniciar outro bloco</button>
+            <button className="btn-primary w-full" disabled={busy || hasUnresolvedScans} onClick={() => { setFinishModal(false); setEndModal(true); }}>Finalizar contagem geral</button>
           </div>
         </Modal>
       )}
@@ -399,35 +441,15 @@ export default function CountPage() {
           <p>Início: <b>{fmtHM(state.count.startedAt)}</b> · Duração: <b>{duration(state.count.startedAt)}</b></p>
           <p>Blocos: <b>{state.summary.length}</b> · Veículos: <b>{state.stats.total}</b></p>
           <ul className="max-h-[20dvh] space-y-1 overflow-y-auto rounded-lg bg-slate-50 p-2 text-sm">{state.summary.map((b) => <li key={b.blockName}>{b.blockName}: <b>{b.count}</b></li>)}</ul>
-          {hasPending && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Não é possível encerrar com leituras pendentes de sincronização.</p>}
+          {hasUnresolvedScans && <p className="rounded-lg bg-orange-50 p-2 font-semibold text-accentDark">Não é possível encerrar até resolver todas as leituras pendentes ou rejeitadas.</p>}
           <p className="text-sm text-muted">Depois de encerrada, a contagem não aceita novas leituras.</p>
           <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
             <button className="btn-ghost" onClick={() => setEndModal(false)}>Cancelar</button>
-            <button className="btn-accent" disabled={busy || hasPending} onClick={endCount}>{busy ? 'Encerrando…' : 'Encerrar'}</button>
+            <button className="btn-accent" disabled={busy || hasUnresolvedScans} onClick={endCount}>{busy ? 'Encerrando…' : 'Encerrar'}</button>
           </div>
         </Modal>
       )}
 
-      {ok && (
-        <div role="dialog" aria-modal="true" aria-labelledby="scan-success-title"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 px-3 py-4">
-          <section className="scan-success-card relative w-full max-w-sm overflow-y-auto rounded-3xl border-4 border-emerald-200 bg-emerald-600 p-5 pt-12 text-center text-white shadow-2xl">
-            <button type="button" aria-label="Fechar confirmação e continuar a leitura"
-              onClick={() => { setOk(null); setFocusSignal((n) => n + 1); }}
-              className="absolute right-2 top-2 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/20 text-white active:bg-white/35">
-              <X size={24} />
-            </button>
-            <CheckCircle2 className="mx-auto mb-2" size={44} strokeWidth={2.5} />
-            <h2 id="scan-success-title" className="text-lg font-black tracking-wide min-[400px]:text-xl">CHASSI INCLUÍDO</h2>
-            <p className="my-3 break-all font-mono text-xl font-extrabold leading-tight min-[400px]:text-2xl">{ok.vin}</p>
-            <div className="space-y-1 rounded-2xl bg-emerald-700/60 p-3">
-              <p className="font-bold">{ok.blockName} · Registro Nº {ok.sequenceNumber}</p>
-              <p className="text-sm font-semibold">Total coletado: {Math.max(state?.stats.total ?? 0, ok.sequenceNumber)}</p>
-            </div>
-            <p className="mt-3 text-sm font-semibold text-emerald-50">Toque no X para continuar a leitura</p>
-          </section>
-        </div>
-      )}
     </>
   );
 }

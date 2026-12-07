@@ -15,9 +15,14 @@ function open(): Promise<IDBDatabase> {
 async function run<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
   const db = await open();
   return new Promise((resolve, reject) => {
-    const req = fn(db.transaction(STORE, mode).objectStore(STORE));
-    req.onsuccess = () => resolve(req.result);
+    const tx = db.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    let result: T;
+    req.onsuccess = () => { result = req.result; };
     req.onerror = () => reject(req.error);
+    tx.oncomplete = () => { db.close(); resolve(result!); };
+    tx.onerror = () => { db.close(); reject(tx.error ?? req.error); };
+    tx.onabort = () => { db.close(); reject(tx.error ?? req.error); };
   });
 }
 

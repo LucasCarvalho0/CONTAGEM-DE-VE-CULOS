@@ -9,10 +9,13 @@ export async function buildExport(opts: { countId?: string; from?: string; to?: 
   const sessions = await prisma.countSession.findMany({
     where: opts.countId
       ? { id: opts.countId }
-      : { startedAt: { ...(opts.from ? { gte: dayStart(opts.from) } : {}), ...(opts.to ? { lte: dayEnd(opts.to) } : {}) } },
+      : { status: 'COMPLETED', startedAt: { ...(opts.from ? { gte: dayStart(opts.from) } : {}), ...(opts.to ? { lte: dayEnd(opts.to) } : {}) } },
     orderBy: { startedAt: 'asc' },
   });
   if (sessions.length === 0) throw new AppError(404, 'NOT_FOUND', 'Nenhuma contagem encontrada.');
+  if (opts.countId && sessions[0].status !== 'COMPLETED') {
+    throw new AppError(409, 'COUNT_NOT_FINISHED', 'Encerre a contagem antes de exportar o Excel.');
+  }
   const multi = sessions.length > 1 || !opts.countId;
   const ids = sessions.map((s) => s.id);
   const label = (i: number) => `#${String(i + 1).padStart(3, '0')}`;

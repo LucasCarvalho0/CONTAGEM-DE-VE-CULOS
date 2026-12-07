@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 
 export const POST = api(async (req) => {
   const body = registerVehicleSchema.parse(await req.json().catch(() => ({})));
-  const r = await new VehicleService().register(body.rawContent, body.scanSource, body.clientRequestId);
+  const r = await new VehicleService().register(body.rawContent, body.scanSource, body.clientRequestId,
+    { countSessionId: body.countSessionId, blockBatchId: body.blockBatchId });
   return NextResponse.json(r, { status: r.replay ? 200 : 201 });
 });
 

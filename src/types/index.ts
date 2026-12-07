@@ -14,5 +14,6 @@ export interface CountDetail {
 }
 export interface PendingScan {
   clientRequestId: string; rawContent: string; vin: string; scanSource: ScanSource;
+  countSessionId?: string; blockBatchId?: string; blockName?: string;
   createdAt: number; status: 'pending' | 'rejected'; reason?: string;
 }

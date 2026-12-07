@@ -39,7 +39,9 @@ export default function HistoryDetail({ params }: { params: Promise<{ id: string
         <h1 className="break-words text-xl font-extrabold text-navy min-[400px]:text-2xl">Contagem de {fmtDate(d.startedAt)}</h1>
         <p className="break-words text-sm">{d.status === 'COMPLETED' ? 'Finalizada' : 'Em andamento'} · {fmtHM(d.startedAt)} → {d.finishedAt ? fmtHM(d.finishedAt) : '—'} · Duração {duration(d.startedAt, d.finishedAt)}</p>
         <p><b>{d.total}</b> veículos · <b>{d.distinctBlocks}</b> blocos distintos</p>
-        <a className="btn-primary w-full" href={`/api/export/${d.id}`}><Download size={20} /> BAIXAR EXCEL</a>
+        {d.status === 'COMPLETED'
+          ? <a className="btn-primary w-full" href={`/api/export/${d.id}`}><Download size={20} /> BAIXAR EXCEL</a>
+          : <p className="rounded-lg bg-soft p-3 text-sm font-semibold text-muted">O Excel ficará disponível quando a contagem for encerrada.</p>}
       </section>
       <section className="card space-y-2">
         <h2 className="font-extrabold text-navy">Blocos</h2>

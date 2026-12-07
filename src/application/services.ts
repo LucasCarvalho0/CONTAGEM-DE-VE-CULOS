@@ -115,7 +115,7 @@ export class CountService {
       await lockCount(tx, id);
       const count = await tx.countSession.findUnique({ where: { id } });
       if (!count) throw new AppError(404, 'NOT_FOUND', 'Contagem não encontrada.');
-      if (count.status === 'COMPLETED') throw new AppError(409, 'ALREADY_FINISHED', 'Esta contagem já foi encerrada.');
+      if (count.status === 'COMPLETED') return;
       const now = new Date();
       const batch = await tx.blockBatch.findFirst({ where: { countSessionId: id, status: 'IN_PROGRESS' } });
       if (batch) {
@@ -167,7 +167,8 @@ export class BlockService {
     await prisma.$transaction(async (tx) => {
       await lockCount(tx, batch.countSessionId);
       const fresh = await tx.blockBatch.findUnique({ where: { id } });
-      if (!fresh || fresh.status === 'COMPLETED') throw new AppError(409, 'ALREADY_FINISHED', 'Este bloco já foi finalizado.');
+      if (!fresh) throw new AppError(404, 'NOT_FOUND', 'Bloco não encontrado.');
+      if (fresh.status === 'COMPLETED') return;
       await tx.blockBatch.update({ where: { id }, data: { status: 'COMPLETED', finishedAt: new Date() } });
       const n = await tx.vehicleRecord.count({ where: { blockBatchId: id } });
       await AuditService.log(tx, batch.countSessionId, 'BLOCK_FINISHED', {
@@ -180,12 +181,19 @@ export class BlockService {
 }
 
 export class VehicleService {
-  async register(rawContent: string, scanSource: ScanSource, clientRequestId?: string) {
+  async register(
+    rawContent: string,
+    scanSource: ScanSource,
+    clientRequestId?: string,
+    context?: { countSessionId: string; blockBatchId: string },
+  ) {
     const ex = extractor.extract(rawContent);
     if (!ex.ok) throw new AppError(400, ex.code, ex.message);
     const vin = ex.vin;
 
-    const active = await prisma.countSession.findFirst({ where: { status: 'IN_PROGRESS' } });
+    const active = context
+      ? { id: context.countSessionId }
+      : await prisma.countSession.findFirst({ where: { status: 'IN_PROGRESS' } });
     if (!active) throw new AppError(409, 'NO_ACTIVE_COUNT', 'Não há contagem em andamento. Inicie um bloco.');
 
     try {
@@ -194,13 +202,20 @@ export class VehicleService {
 
         if (clientRequestId) {
           const replay = await tx.vehicleRecord.findUnique({ where: { clientRequestId } });
-          if (replay) return { record: toRec(replay), replay: true };
+          if (replay) {
+            if (replay.countSessionId !== active.id || replay.vin !== vin || (context && replay.blockBatchId !== context.blockBatchId)) {
+              throw new AppError(409, 'IDEMPOTENCY_KEY_REUSED', 'Esta leitura já foi enviada com dados diferentes.');
+            }
+            return { record: toRec(replay), replay: true };
+          }
         }
         const count = await tx.countSession.findUnique({ where: { id: active.id } });
         if (!count || count.status !== 'IN_PROGRESS') {
           throw new AppError(409, 'COUNT_FINISHED', 'A contagem foi encerrada. Não é possível registrar.');
         }
-        const batch = await tx.blockBatch.findFirst({ where: { countSessionId: count.id, status: 'IN_PROGRESS' } });
+        const batch = context
+          ? await tx.blockBatch.findFirst({ where: { id: context.blockBatchId, countSessionId: count.id, status: 'IN_PROGRESS' } })
+          : await tx.blockBatch.findFirst({ where: { countSessionId: count.id, status: 'IN_PROGRESS' } });
         if (!batch) throw new AppError(409, 'NO_ACTIVE_BLOCK', 'Não há bloco ativo. Informe e inicie um bloco.');
 
         const dup = await tx.vehicleRecord.findUnique({ where: { countSessionId_vin: { countSessionId: count.id, vin } } });
@@ -218,6 +233,15 @@ export class VehicleService {
       });
     } catch (e) {
       if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2002') {
+        if (clientRequestId) {
+          const replay = await prisma.vehicleRecord.findUnique({ where: { clientRequestId } });
+          if (replay) {
+            if (replay.countSessionId === active.id && replay.vin === vin && (!context || replay.blockBatchId === context.blockBatchId)) {
+              return { record: toRec(replay), replay: true };
+            }
+            throw new AppError(409, 'IDEMPOTENCY_KEY_REUSED', 'Esta leitura já foi enviada com dados diferentes.');
+          }
+        }
         const dup = await prisma.vehicleRecord.findUnique({ where: { countSessionId_vin: { countSessionId: active.id, vin } } });
         if (dup) throw new AppError(409, 'DUPLICATE', 'Este veículo já foi contabilizado nesta contagem.', { existing: toRec(dup) });
       }
