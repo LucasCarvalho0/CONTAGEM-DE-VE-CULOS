@@ -10,14 +10,25 @@ type InstallPromptEvent = Event & {
 };
 
 const CHOICE_KEY = 'contagem-pwa-install-choice';
+type Platform = 'ios' | 'android' | 'computer' | 'other';
+
+function detectPlatform(): Platform {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios';
+  if (/Android/i.test(ua)) return 'android';
+  if (/Windows|Macintosh|Mac OS|Linux|X11/i.test(ua)) return 'computer';
+  return 'other';
+}
 
 export default function PwaInstallPrompt() {
   const installEvent = useRef<InstallPromptEvent | null>(null);
   const [open, setOpen] = useState(false);
   const [instructions, setInstructions] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [platform, setPlatform] = useState<Platform>('other');
 
   useEffect(() => {
+    setPlatform(detectPlatform());
     const standalone = window.matchMedia('(display-mode: standalone)').matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
@@ -51,6 +62,11 @@ export default function PwaInstallPrompt() {
   };
 
   const install = async () => {
+    if (platform === 'ios') {
+      setInstructions(true);
+      return;
+    }
+
     let prompt = installEvent.current;
     if (!prompt) {
       setInstalling(true);
@@ -106,12 +122,21 @@ export default function PwaInstallPrompt() {
 
         {instructions ? (
           <div className="mt-4 space-y-3 text-center text-sm leading-6 text-slate-600">
-            <p>Para instalar, abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</p>
-            <p>No iPhone ou iPad, abra este link no Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. O ícone instalado usará a logo do Coleta Chassi.</p>
+            {platform === 'ios' ? (
+              <p>No menu <strong>Compartilhar</strong>, escolha <strong>Adicionar à Tela de Início</strong> e confirme. O ícone instalado usará a logo do Coleta Chassi.</p>
+            ) : (
+              <p>Este navegador não abriu a instalação automática. Abra o menu do navegador e escolha <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>. No computador, procure <strong>Instalar Coleta Chassi</strong> no menu da barra de endereço.</p>
+            )}
           </div>
         ) : (
           <p className="mt-3 text-center leading-6 text-slate-600">
-            Instale o aplicativo com a logo Coleta Chassi no seu dispositivo, ou continue usando este link no navegador.
+            {platform === 'android'
+              ? 'Android detectado. Toque em instalar para abrir a instalação do Coleta Chassi neste dispositivo.'
+              : platform === 'ios'
+                ? 'iPhone ou iPad detectado. Toque em instalar para adicionar o Coleta Chassi à Tela de Início.'
+                : platform === 'computer'
+                  ? 'Computador detectado. Toque em instalar para abrir a instalação do Coleta Chassi neste navegador.'
+                  : 'Instale o aplicativo com a logo Coleta Chassi no seu dispositivo, ou continue usando este link no navegador.'}
           </p>
         )}
 
@@ -121,7 +146,7 @@ export default function PwaInstallPrompt() {
           ) : (
             <>
               <button className="btn-primary w-full" disabled={installing} onClick={install}>
-                {installing ? 'Abrindo instalação…' : 'Instalar aplicativo'}
+                {installing ? 'Abrindo instalação…' : platform === 'ios' ? 'Ver como instalar' : 'Instalar aplicativo'}
               </button>
               <button className="btn-ghost w-full" onClick={skipInstall}>Continuar pelo navegador</button>
             </>
